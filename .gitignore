@@ -1,0 +1,24 @@
+# Dependencies and runtime output
+node_modules/
+npm-debug.log*
+*.log
+
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+data/auth/
+data/session/
+data/private/
+*.session
+*.session-*
+auth_info/
+session/
+
+# Local/editor/OS files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*.tmp
