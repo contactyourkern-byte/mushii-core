@@ -66,6 +66,7 @@ See [`SECURITY.md`](SECURITY.md) and [`docs/security.md`](docs/security.md).
 - [Architecture](docs/architecture.md)
 - [Development roadmap](docs/roadmap.md)
 - [GitHub-first development workflow](docs/development-workflow.md)
+- [Legacy MUSHII and Silva feature reference](docs/legacy-feature-reference.md)
 - [Contributing](CONTRIBUTING.md)
 
 ## License
