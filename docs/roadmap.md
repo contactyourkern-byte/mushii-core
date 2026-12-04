@@ -8,14 +8,17 @@ This is a staged plan, not a claim that the features are already implemented.
 - [x] Node.js runtime skeleton
 - [x] Configuration, event bus, logger and lifecycle tests
 - [ ] Review and polish the foundation on Termux
-- [x] Build the public Session Portal frontend preview
+- [x] Build the public Session Portal frontend
+- [x] Deploy GitHub Pages and verify the live portal
 - [x] Define the private pairing backend security contract
-- [ ] Enable GitHub Pages and verify portal deployment
+- [x] Add an isolated private API scaffold with owner authentication and tests
+- [ ] Run the new API tests on Termux
+- [ ] Choose and secure the API hosting/network route
 
 ## Milestone 1 — WhatsApp Core
-- [ ] Evaluate and select a maintained WhatsApp connectivity adapter
-- [ ] Build the owner-authenticated pairing backend before any account connection
-- [ ] Pair and persist authentication state securely
+- [ ] Implement and test the WhatsApp adapter
+- [ ] Build the complete pairing lifecycle before any account connection
+- [ ] Persist WhatsApp credentials and Signal keys securely
 - [ ] Receive and send private messages
 - [ ] Reconnect safely and expose connection health
 - [ ] Test on a dedicated account before enabling automations
@@ -40,7 +43,7 @@ This is a staged plan, not a claim that the features are already implemented.
 ## Milestone 5 — Control and infrastructure
 - [ ] Local dashboard with authentication
 - [ ] Backup and restore for non-public user data
-- [ ] Independent session-provider research and threat model
+- [ ] Independent session-provider threat model
 - [ ] Optional cloud deployment for reliable always-on operation
 
 Content creation is deferred until a later product decision.
