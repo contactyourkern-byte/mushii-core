@@ -5,12 +5,12 @@
   "type": "module",
   "private": true,
   "engines": {
-    "node": ">=22"
+    "node": ">=22.9.0"
   },
   "scripts": {
-    "start": "node src/index.js",
-    "dev": "node --watch src/index.js",
-    "portal": "node src/session-portal/index.js",
+    "start": "node --env-file-if-exists=.env src/index.js",
+    "dev": "node --watch --env-file-if-exists=.env src/index.js",
+    "portal": "node --env-file-if-exists=.env src/session-portal/index.js",
     "test": "node --test",
     "check": "node --check src/index.js && node --check src/config.js && node --check src/core/event-bus.js && node --check src/core/logger.js && node --check src/core/application.js && node --check src/session-portal/server.js && node --check src/session-portal/index.js && node --check session-portal/app.js"
   },
