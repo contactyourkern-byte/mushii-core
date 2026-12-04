@@ -1,4 +1,4 @@
-![MUSHII sprout logo](assets/mushii-logo.webp)
+![MUSHII sprout logo](assets/mushii-logo.svg)
 
 # 🌱 MUSHII CORE
 
