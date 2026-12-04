@@ -4,7 +4,7 @@ const message = document.querySelector("#portal-message");
 
 form.addEventListener("submit", (event) => {
   event.preventDefault();
-  const digits = phoneInput.value.replace(/\\D/g, "");
+  const digits = phoneInput.value.replace(/\D/g, "");
 
   if (digits.length < 8 || digits.length > 15) {
     message.innerHTML = '<span class="notice-mark">!</span><p><strong>Check the phone number</strong><br>Enter a valid international number with its country code. Nothing has been sent.</p>';
