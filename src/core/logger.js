@@ -3,6 +3,7 @@ const SECRET_KEY = /(session|token|password|secret|api.?key|authorization|cookie
 
 function redact(value, depth = 0) {
   if (depth > 5) return "[DEPTH_LIMIT]";
+  if (value instanceof Error) return { name: value.name, message: value.message };
   if (Array.isArray(value)) return value.map((item) => redact(item, depth + 1));
   if (value && typeof value === "object") {
     return Object.fromEntries(Object.entries(value).map(([key, item]) => [
@@ -10,7 +11,6 @@ function redact(value, depth = 0) {
       SECRET_KEY.test(key) ? "[REDACTED]" : redact(item, depth + 1)
     ]));
   }
-  if (value instanceof Error) return { name: value.name, message: value.message };
   return value;
 }
 
