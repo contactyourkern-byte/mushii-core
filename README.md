@@ -34,7 +34,7 @@ The repository contains the first runtime foundation and an isolated Session Por
 git clone https://github.com/contactyourkern-byte/mushii-core.git
 cd mushii-core
 cp .env.example .env
-npm install
+npm ci
 npm test
 npm start
 ```
