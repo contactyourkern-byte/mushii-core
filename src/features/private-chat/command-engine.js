@@ -69,7 +69,7 @@ export class PrivateChatCommandEngine {
     if (command.access === "owner" && owner !== true) return { status: "forbidden", command: command.name };
 
     // Preserve the reference bots: both ".help <command>" and "<command> help" work.
-    if (/^(?:help|\\?)$/i.test(parsed.args[0] ?? "")) {
+    if (/^(?:help|\?)$/i.test(parsed.args[0] ?? "")) {
       return { status: "help", command: command.name, result: commandHelp(command, this.prefix) };
     }
 
