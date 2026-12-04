@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#050906">
+  <meta name="description" content="MUSHII secure WhatsApp pairing portal. Pairing codes are handled by your private MUSHII backend.">
+  <title>MUSHII — Secure Session Portal</title>
+  <link rel="icon" type="image/svg+xml" href="./assets/mushii-logo.svg">
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <div class="ambient ambient-one" aria-hidden="true"></div>
+  <div class="ambient ambient-two" aria-hidden="true"></div>
+  <header class="topbar">
+    <a class="brand" href="./" aria-label="MUSHII Session Portal home">
+      <img src="./assets/mushii-logo.svg" alt="" width="42" height="42">
+      <span>MUSHII <small>SESSION PORTAL</small></span>
+    </a>
+    <span class="preview-pill"><i></i> PORTAL PREVIEW</span>
+  </header>
+
+  <main class="layout">
+    <section class="intro">
+      <p class="eyebrow">PRIVATE. CONTROLLED. YOURS.</p>
+      <h1>Connect your<br><span>WhatsApp</span> to MUSHII.</h1>
+      <p class="lead">A secure pairing gateway for your own MUSHII instance. Your long-lived authentication keys stay with your private backend — never in this public website.</p>
+      <div class="status-card" role="status" aria-live="polite">
+        <span class="status-icon"><span></span></span>
+        <span><strong>Pairing backend not connected</strong><small>The portal interface is ready. Pairing is not enabled yet.</small></span>
+      </div>
+      <div class="trust-row">
+        <span><b>01</b> Owner-controlled</span>
+        <span><b>02</b> Temporary codes</span>
+        <span><b>03</b> Private auth storage</span>
+      </div>
+    </section>
+
+    <section class="pair-card" aria-labelledby="pair-title">
+      <div class="card-head">
+        <div>
+          <p class="eyebrow">DEVICE AUTHENTICATION</p>
+          <h2 id="pair-title">Pair a device</h2>
+        </div>
+        <div class="lock-mark" aria-hidden="true">⌑</div>
+      </div>
+
+      <form id="pair-form" novalidate>
+        <label for="phone-number">WhatsApp number</label>
+        <div class="input-wrap">
+          <span aria-hidden="true">+</span>
+          <input id="phone-number" name="phone" type="tel" inputmode="numeric" autocomplete="tel" placeholder="250 7XX XXX XXX" aria-describedby="phone-help">
+        </div>
+        <p class="hint" id="phone-help">Include your country code. Example format: 2507XXXXXXXX.</p>
+        <button class="primary-button" id="pair-button" type="submit">
+          <span>Request pairing code</span><b aria-hidden="true">↗</b>
+        </button>
+      </form>
+
+      <div class="notice" id="portal-message" role="status" aria-live="polite">
+        <span class="notice-mark">i</span>
+        <p><strong>Not active yet</strong><br>This is the website frontend only. It will not send your number anywhere or create a session until the private backend is built and connected.</p>
+      </div>
+
+      <div class="divider"><span>PAIRING FLOW</span></div>
+      <div class="steps">
+        <div class="step"><span>1</span><p><strong>Verify owner access</strong><small>Only the MUSHII owner can request a pairing.</small></p></div>
+        <div class="step"><span>2</span><p><strong>Receive a temporary code</strong><small>A short-lived QR or pairing code appears here.</small></p></div>
+        <div class="step"><span>3</span><p><strong>Save auth privately</strong><small>The backend stores credentials and Signal keys securely.</small></p></div>
+      </div>
+    </section>
+  </main>
+
+  <section class="security-band">
+    <div class="security-title"><span class="shield">✓</span><div><strong>Your session is a secret</strong><small>Never publish it, paste it into issues, or share it with strangers.</small></div></div>
+    <div class="security-points"><span>HTTPS website</span><span>Owner authentication required</span><span>No credentials in browser storage</span></div>
+  </section>
+
+  <footer>
+    <span>🌱 MUSHII CORE</span>
+    <span>Independent project · Not affiliated with WhatsApp</span>
+    <a href="https://github.com/contactyourkern-byte/mushii-core">Source code ↗</a>
+  </footer>
+</body>
+</html>
