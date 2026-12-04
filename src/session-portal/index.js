@@ -3,7 +3,8 @@ import { createSessionPortalServer } from "./server.js";
 function requiredEnv(name, minimumLength = 1) {
   const value = process.env[name] || "";
   if (value.length < minimumLength) {
-    throw new Error(\`\${name} must be configured\${minimumLength > 1 ? \` with at least \${minimumLength} characters\` : ""}.\`);
+    const lengthMessage = minimumLength > 1 ? " with at least " + minimumLength + " characters" : "";
+    throw new Error(name + " must be configured" + lengthMessage + ".");
   }
   return value;
 }
@@ -22,12 +23,12 @@ const server = createSessionPortalServer({
 
 server.listen(port, host, () => {
   // Deliberately do not log tokens, phone numbers, request bodies or auth data.
-  console.info(\`[MUSHII Portal] API listening on \${host}:\${port}\`);
+  console.info("[MUSHII Portal] API listening on " + host + ":" + port);
   console.info("[MUSHII Portal] Pairing remains disabled until the WhatsApp adapter is ready.");
 });
 
 function shutdown(signal) {
-  console.info(\`[MUSHII Portal] Shutdown requested (\${signal}).\`);
+  console.info("[MUSHII Portal] Shutdown requested (" + signal + ").");
   server.close((error) => {
     if (error) {
       console.error("[MUSHII Portal] Shutdown failed.");
