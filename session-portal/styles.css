@@ -93,3 +93,13 @@ footer a { color: #9acb91; text-decoration: none; }
   .pair-card { padding: 22px 18px; border-radius: 18px; }
   .trust-row { gap: 10px; }
 }
+
+.challenge-preview { display: flex; align-items: center; gap: 12px; margin-top: 18px; padding: 12px; border: 1px dashed rgba(151,255,128,.18); border-radius: 12px; background: rgba(0,0,0,.18); }
+.challenge-frame { width: 58px; height: 58px; display: flex; flex-direction: column; align-items: center; justify-content: center; flex: none; gap: 2px; border: 1px solid rgba(101,255,70,.17); border-radius: 9px; background: rgba(101,255,70,.035); color: #64836a; }
+.challenge-symbol { font-size: 25px; line-height: 1; }
+.challenge-frame small { font-size: 6px; letter-spacing: .12em; }
+.challenge-preview > div:nth-child(2) { min-width: 0; flex: 1; }
+.challenge-preview strong, .challenge-preview small { display: block; }
+.challenge-preview strong { color: #c9d9cb; font-size: 10px; }
+.challenge-preview small { margin-top: 5px; color: #78897b; font-size: 9px; line-height: 1.5; }
+.waiting-tag { padding: 5px 6px; border: 1px solid rgba(234,184,76,.17); border-radius: 6px; color: #c6a75d; font-size: 7px; font-weight: 800; letter-spacing: .12em; }
