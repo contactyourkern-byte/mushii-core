@@ -8,9 +8,13 @@ This is a staged plan, not a claim that the features are already implemented.
 - [x] Node.js runtime skeleton
 - [x] Configuration, event bus, logger and lifecycle tests
 - [ ] Review and polish the foundation on Termux
+- [x] Build the public Session Portal frontend preview
+- [x] Define the private pairing backend security contract
+- [ ] Enable GitHub Pages and verify portal deployment
 
 ## Milestone 1 — WhatsApp Core
 - [ ] Evaluate and select a maintained WhatsApp connectivity adapter
+- [ ] Build the owner-authenticated pairing backend before any account connection
 - [ ] Pair and persist authentication state securely
 - [ ] Receive and send private messages
 - [ ] Reconnect safely and expose connection health
