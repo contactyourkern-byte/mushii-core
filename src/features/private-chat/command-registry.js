@@ -12,22 +12,36 @@ function normalizeName(value, fieldName) {
 }
 
 function levenshteinDistance(left, right) {
-  const previous = Array.from({ length: right.length + 1 }, (_, index) => index);
+  const matrix = Array.from(
+    { length: left.length + 1 },
+    () => Array(right.length + 1).fill(0)
+  );
+
+  for (let row = 0; row <= left.length; row += 1) matrix[row][0] = row;
+  for (let column = 0; column <= right.length; column += 1) matrix[0][column] = column;
+
   for (let row = 1; row <= left.length; row += 1) {
-    let diagonal = previous[0];
-    previous[0] = row;
     for (let column = 1; column <= right.length; column += 1) {
-      const above = previous[column];
       const cost = left[row - 1] === right[column - 1] ? 0 : 1;
-      previous[column] = Math.min(
-        previous[column] + 1,
-        previous[column - 1] + 1,
-        diagonal + cost
+      matrix[row][column] = Math.min(
+        matrix[row - 1][column] + 1,
+        matrix[row][column - 1] + 1,
+        matrix[row - 1][column - 1] + cost
       );
-      diagonal = above;
+
+      // Treat one adjacent transposition as a single typo (for example, "pign" -> "ping").
+      if (row > 1 && column > 1 &&
+          left[row - 1] === right[column - 2] &&
+          left[row - 2] === right[column - 1]) {
+        matrix[row][column] = Math.min(
+          matrix[row][column],
+          matrix[row - 2][column - 2] + 1
+        );
+      }
     }
   }
-  return previous[right.length];
+
+  return matrix[left.length][right.length];
 }
 
 function publicDefinition(command) {
