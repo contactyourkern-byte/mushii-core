@@ -17,7 +17,7 @@ This is a staged plan, not a claim that the features are already implemented. A 
 - [ ] Choose and secure the private API hosting/network route
 
 ## Milestone 1 — WhatsApp Core
-- [ ] Implement and test the mock-based WhatsApp adapter
+- [x] Implement and test the mock-based WhatsApp adapter (PR #3; fake-socket tests only, no live connection)
 - [ ] Build the complete pairing lifecycle before any account connection
 - [ ] Persist WhatsApp credentials and Signal keys securely
 - [ ] Receive and send private messages
