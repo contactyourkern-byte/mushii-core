@@ -20,7 +20,7 @@ Content creation is intentionally outside the initial release scope.
 
 ## Project status
 
-The repository currently contains the first runtime foundation. WhatsApp connectivity is **not implemented yet**. The first milestone is a reliable, testable core before connecting any account.
+The repository contains the first runtime foundation and an isolated Session Portal API scaffold. WhatsApp connectivity and pairing are **not implemented yet**. No WhatsApp session has been created.
 
 ## Requirements
 
@@ -30,30 +30,34 @@ The repository currently contains the first runtime foundation. WhatsApp connect
 
 ## Local setup
 
-```sh
+\`\`\`sh
 git clone https://github.com/contactyourkern-byte/mushii-core.git
 cd mushii-core
 cp .env.example .env
 npm install
 npm test
 npm start
-```
+\`\`\`
 
 The starter runtime does not connect to WhatsApp or perform background automation yet.
 
+## Session Portal
+
+The public owner-facing frontend lives in [\`session-portal/\`](session-portal/). Its private API scaffold lives in [\`src/session-portal/\`](src/session-portal/).
+
+The API can be started separately with \`npm run portal\` after configuring the private \`.env\` values. It binds to localhost by default, requires a strong owner token, checks the exact portal Origin and reports pairing as disabled. It does not generate fake codes or store WhatsApp credentials.
+
+The public GitHub Pages frontend is not connected to the private API yet. A secure hosting/network path and the WhatsApp pairing lifecycle must be implemented before pairing is enabled. Read [the Session Portal API and security notes](docs/session-portal-api.md).
+
 ## Security
 
-- Never commit `.env`, WhatsApp auth folders, session exports, API keys, tokens or personal data.
+- Never commit \`.env\`, WhatsApp auth folders, session exports, API keys, tokens or personal data.
 - Treat WhatsApp authentication state as a password: keep it local or in a trusted secret store.
 - Use the least privilege required for each integration.
 - Automated actions must be configurable, rate-limited, logged safely and easy to disable.
 - Do not use automation to bypass privacy controls or access content a user is not authorized to access.
 
 See [SECURITY.md](SECURITY.md) and [docs/security.md](docs/security.md).
-
-## Session portal
-
-The static owner-facing pairing portal lives in [`session-portal/`](session-portal/). It is a frontend preview only; it does not generate or store WhatsApp sessions. The private pairing backend and owner authentication must be completed before QR/pairing can be enabled. See [the security-focused API contract](docs/session-portal-api.md).
 
 ## Architecture and roadmap
 
