@@ -51,6 +51,10 @@ The starter runtime does not connect to WhatsApp or perform background automatio
 
 See [SECURITY.md](SECURITY.md) and [docs/security.md](docs/security.md).
 
+## Session portal
+
+The static owner-facing pairing portal lives in [`session-portal/`](session-portal/). It is a frontend preview only; it does not generate or store WhatsApp sessions. The private pairing backend and owner authentication must be completed before QR/pairing can be enabled. See [the security-focused API contract](docs/session-portal-api.md).
+
 ## Architecture and roadmap
 
 - [Architecture](docs/architecture.md)
