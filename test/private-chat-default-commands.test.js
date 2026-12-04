@@ -179,13 +179,12 @@ test("engine does not reveal owner-only command help to unauthorized senders", a
   assert.deepEqual(result, { status: "forbidden", command: "restart" });
 });
 
-test("event bus subscription and private-only filter remain active with default commands", async () => {
+test("event bus subscription dispatches private commands and ignores Status", async () => {
   const eventBus = new EventBus();
   const registry = new CommandRegistry();
-  createReferenceCommands(registry, { random: () => 0 });
-  const outcomes = [];
+  let calls = 0;
+  registry.register({ name: "ping", execute: () => { calls += 1; } });
   const engine = new PrivateChatCommandEngine({ eventBus, registry });
-  eventBus.on("command.outcome", (value) => outcomes.push(value));
   engine.start();
   await eventBus.emit(PRIVATE_MESSAGE_EVENT, {
     kind: "status",
@@ -201,6 +200,6 @@ test("event bus subscription and private-only filter remain active with default 
   });
   engine.stop();
 
-  assert.equal(outcomes.length, 0);
+  assert.equal(calls, 1);
   assert.equal(eventBus.listenerCount(PRIVATE_MESSAGE_EVENT), 0);
 });
