@@ -1,19 +1,20 @@
 # MUSHII roadmap
 
-This is a staged plan, not a claim that the features are already implemented.
+This is a staged plan, not a claim that the features are already implemented. A checked item means the described work exists; live deployment and device validation are checked only after they have actually been verified.
 
 ## Milestone 0 — Foundation
 - [x] New independent repository
 - [x] Project documentation and security baseline
 - [x] Node.js runtime skeleton
 - [x] Configuration, event bus, logger and lifecycle tests
-- [ ] Review and polish the foundation on Termux
-- [x] Build the public Session Portal frontend
-- [x] Deploy GitHub Pages and verify the live portal
+- [x] Build the static Session Portal frontend preview
 - [x] Define the private pairing backend security contract
 - [x] Add an isolated private API scaffold with owner authentication and tests
-- [ ] Run the new API tests on Termux
-- [ ] Choose and secure the API hosting/network route
+- [x] Run the initial test suite on Termux (16/16 passed on 2026-12-04, before the current runtime-hardening changes)
+- [ ] Merge and verify the GitHub-first runtime-hardening changes
+- [ ] Re-run foundation checks on Termux after those changes are merged
+- [ ] Configure GitHub Pages and verify the live portal from a browser
+- [ ] Choose and secure the private API hosting/network route
 
 ## Milestone 1 — WhatsApp Core
 - [ ] Implement and test the WhatsApp adapter
