@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#050906">
-  <meta name="description" content="MUSHII secure WhatsApp pairing portal. Pairing codes are handled by your private MUSHII backend.">
+  <meta name="description" content="MUSHII secure WhatsApp pairing portal preview. Pairing remains disabled until the private backend is ready.">
   <title>MUSHII — Secure Session Portal</title>
   <link rel="icon" type="image/svg+xml" href="./assets/mushii-logo.svg">
   <link rel="stylesheet" href="./styles.css">
@@ -18,7 +18,7 @@
       <img src="./assets/mushii-logo.svg" alt="" width="42" height="42">
       <span>MUSHII <small>SESSION PORTAL</small></span>
     </a>
-    <span class="preview-pill"><i></i> PORTAL PREVIEW</span>
+    <span class="preview-pill"><i></i> PAIRING DISABLED</span>
   </header>
 
   <main class="layout">
@@ -28,7 +28,7 @@
       <p class="lead">A secure pairing gateway for your own MUSHII instance. Your long-lived authentication keys stay with your private backend — never in this public website.</p>
       <div class="status-card" role="status" aria-live="polite">
         <span class="status-icon"><span></span></span>
-        <span><strong>Pairing backend not connected</strong><small>The portal interface is ready. Pairing is not enabled yet.</small></span>
+        <span><strong>Pairing is disabled</strong><small>The private backend is not connected. This preview cannot create a pairing request.</small></span>
       </div>
       <div class="trust-row">
         <span><b>01</b> Owner-controlled</span>
@@ -50,23 +50,23 @@
         <label for="phone-number">WhatsApp number</label>
         <div class="input-wrap">
           <span aria-hidden="true">+</span>
-          <input id="phone-number" name="phone" type="tel" inputmode="numeric" autocomplete="tel" placeholder="250 7XX XXX XXX" aria-describedby="phone-help">
+          <input id="phone-number" name="phone" type="tel" inputmode="numeric" autocomplete="off" placeholder="Unavailable until backend setup" aria-describedby="phone-help" disabled>
         </div>
-        <p class="hint" id="phone-help">Include your country code. Example format: 2507XXXXXXXX.</p>
-        <button class="primary-button" id="pair-button" type="submit">
-          <span>Request pairing code</span><b aria-hidden="true">↗</b>
+        <p class="hint" id="phone-help">Pairing requests are unavailable while the private backend is being built.</p>
+        <button class="primary-button" id="pair-button" type="submit" disabled>
+          <span>Pairing unavailable</span><b aria-hidden="true">↗</b>
         </button>
       </form>
 
       <div class="notice" id="portal-message" role="status" aria-live="polite">
         <span class="notice-mark">i</span>
-        <p><strong>Not active yet</strong><br>This is the website frontend only. It will not send your number anywhere or create a session until the private backend is built and connected.</p>
+        <p><strong>Preview only</strong><br>This public website does not submit or store phone numbers. No pairing code or WhatsApp session can be created yet.</p>
       </div>
 
       <div class="challenge-preview" aria-label="Pairing challenge preview">
         <div class="challenge-frame"><span class="challenge-symbol">⌁</span><small>PAIRING CHALLENGE</small></div>
-        <div><strong>Challenge appears here</strong><small>A temporary QR or code will be shown only after the private backend is connected and owner access is verified.</small></div>
-        <span class="waiting-tag">WAITING</span>
+        <div><strong>No challenge generated</strong><small>A temporary QR or code will appear only after the private backend and owner authentication are implemented and tested.</small></div>
+        <span class="waiting-tag">DISABLED</span>
       </div>
 
       <div class="divider"><span>PAIRING FLOW</span></div>

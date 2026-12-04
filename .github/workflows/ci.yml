@@ -6,17 +6,103 @@ on:
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+
+concurrency:
+  group: mushii-core-ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
+  prepare-lockfile:
+    runs-on: ubuntu-latest
+    outputs:
+      created: ${{ steps.generate.outputs.created }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 22.9.0
+          package-manager-cache: false
+      - name: Use the project's pinned npm version
+        run: npm install --global npm@11.17.0
+      - name: Generate a lockfile when the repository does not have one yet
+        id: generate
+        run: |
+          if [ ! -f package-lock.json ]; then
+            npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+            echo "created=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "created=false" >> "$GITHUB_OUTPUT"
+          fi
+          test -s package-lock.json
+          node -e "const p=require('./package-lock.json'); if (p.lockfileVersion !== 3) process.exit(1)"
+      - name: Upload dependency lockfile
+        uses: actions/upload-artifact@v7
+        with:
+          name: mushii-package-lock
+          path: package-lock.json
+          if-no-files-found: error
+          retention-days: 7
+
+  commit-generated-lockfile:
+    needs: prepare-lockfile
+    if: >-
+      github.event_name == 'pull_request' &&
+      needs.prepare-lockfile.outputs.created == 'true' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.user.login == 'contactyourkern-byte'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout the owner-controlled PR branch
+        uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ github.head_ref }}
+          persist-credentials: false
+      - name: Download generated lockfile
+        uses: actions/download-artifact@v7
+        with:
+          name: mushii-package-lock
+          path: .
+      - name: Commit lockfile to the PR branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH_NAME: ${{ github.head_ref }}
+        run: |
+          test -s package-lock.json
+          node -e "const p=require('./package-lock.json'); if (p.lockfileVersion !== 3) process.exit(1)"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package-lock.json
+          git commit -m "build: add generated dependency lockfile"
+          AUTH_HEADER="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')"
+          git -c http.extraheader="$AUTH_HEADER" push origin "HEAD:$BRANCH_NAME"
+
   test:
+    needs: prepare-lockfile
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
-        node-version: [22, 24]
+        node-version: [22.9.0, 24]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.2.0
         with:
           node-version: ${{ matrix.node-version }}
-      - run: npm install --ignore-scripts --no-audit --no-fund
+          package-manager-cache: false
+      - name: Use the project's pinned npm version
+        run: npm install --global npm@11.17.0
+      - name: Download dependency lockfile
+        uses: actions/download-artifact@v7
+        with:
+          name: mushii-package-lock
+          path: .
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm audit --audit-level=high
       - run: npm test
       - run: npm run check
+      - name: Smoke-test the default runtime
+        run: npm start

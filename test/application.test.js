@@ -20,3 +20,13 @@ test("application starts and stops cleanly", async () => {
     console.log = original;
   }
 });
+
+test("refuses to start WhatsApp before its adapter and auth storage exist", async () => {
+  const app = new MushiiApplication(loadConfig({ WHATSAPP_ENABLED: "true" }));
+
+  await assert.rejects(
+    app.start(),
+    /WhatsApp adapter and secure auth storage are not implemented/
+  );
+  assert.equal(app.started, false);
+});
