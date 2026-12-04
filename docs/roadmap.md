@@ -11,13 +11,13 @@ This is a staged plan, not a claim that the features are already implemented. A 
 - [x] Define the private pairing backend security contract
 - [x] Add an isolated private API scaffold with owner authentication and tests
 - [x] Run the initial test suite on Termux (16/16 passed on 2026-12-04, before the current runtime-hardening changes)
-- [ ] Merge and verify the GitHub-first runtime-hardening changes
+- [x] Merge and verify the GitHub-first runtime-hardening changes (merged on 2026-12-04)
 - [ ] Re-run foundation checks on Termux after those changes are merged
 - [ ] Configure GitHub Pages and verify the live portal from a browser
 - [ ] Choose and secure the private API hosting/network route
 
 ## Milestone 1 — WhatsApp Core
-- [ ] Implement and test the WhatsApp adapter
+- [x] Implement and test the mock-based WhatsApp adapter (PR #3; fake-socket tests only, no live connection)
 - [ ] Build the complete pairing lifecycle before any account connection
 - [ ] Persist WhatsApp credentials and Signal keys securely
 - [ ] Receive and send private messages

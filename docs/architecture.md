@@ -30,8 +30,24 @@ An adapter receives an external event, validates and normalizes it, then emits a
 
 ## WhatsApp integration decision
 
-The initial transport candidate is the official WhiskeySockets Baileys package, pinned exactly to 7.0.2 behind an internal adapter. Its 7.0.2 release on 2026-12-04 is a security release; do not use older 7.0.0/7.0.1 builds. The upstream install guide requires Node.js 20 or later, and MUSHII targets Node.js 22 or later. Version 7 introduced breaking changes, so all third-party calls must remain inside the adapter. We will install-test on Termux before implementing login or creating any authentication state. The adapter must support private messages and Status events reliably; the exact event contract will be validated against the pinned package before features depend on it. This is an infrastructure dependency, not copied bot application code.
+The initial transport is the WhiskeySockets Baileys package, pinned exactly to 7.0.2 behind an internal adapter. Version 7 introduced breaking changes, so Baileys imports, protocol types and event payloads must remain inside `src/adapters/whatsapp/`. MUSHII targets Node.js 22.9.0 or newer. This is an infrastructure dependency, not copied bot application code.
+
+The adapter is tested with injected socket and auth-store dependencies. Its auth-store contract must load an existing state containing `creds` and `keys`, and persist credential updates. It does not create an auth directory or generate initial credentials. The upstream `useMultiFileAuthState` helper is not used as a production store.
+
+## WhatsApp adapter contract
+
+The adapter is deliberately not wired into application startup yet.
+
+- Constructing it has no socket or storage side effects. An explicit `start()` loads an existing auth state and only then invokes the injected socket factory.
+- `connection.update` becomes `whatsapp.connection` events with normalized open/closed state.
+- Only `messages.upsert` batches of type `notify` are considered for inbound processing.
+- Direct PN JIDs (`@s.whatsapp.net`) and LID JIDs (`@lid`) may become `whatsapp.private-message` events when `fromMe` is false.
+- `status@broadcast` is routed to the distinct `whatsapp.status` event. Group, newsletter, broadcast and self-sent messages do not become private-message events.
+- `sendText()` accepts only direct PN/LID destinations. `stop()` closes the transport without account logout or auth deletion.
+- There is no reconnect loop, pairing method, QR handling or real auth-store implementation in this adapter task.
+
+The event bus receives plain normalized values, not raw Baileys message objects. Message content is available to the internal private-message handler when needed, but bodies, phone numbers, credentials, tokens and pairing material must never be logged.
 
 ## Current implementation
 
-The first commit supplies configuration parsing, a small asynchronous event bus, structured safe logging, application lifecycle and tests. No WhatsApp connection, Status automation, downloader, AI provider or dashboard is active yet.
+The repository includes configuration parsing, an asynchronous event bus, structured safe logging, application lifecycle tests, a static Session Portal preview and an isolated private API scaffold. The first mock-tested WhatsApp adapter implementation is being reviewed separately and is not wired into the runtime. Secure auth persistence, pairing, live WhatsApp connectivity, Status automation, downloader, AI provider and dashboard are not active.
