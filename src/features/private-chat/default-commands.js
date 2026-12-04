@@ -83,10 +83,13 @@ export function createReferenceCommands(registry, {
       category: "Bot Info",
       description: "Show how long the MUSHII process has been running",
       usage: prefix + "uptime",
-      execute: () => ({
-        text: "⏳ MUSHII CORE uptime: " + formatUptime(uptimeSeconds()),
-        seconds: Math.floor(uptimeSeconds())
-      })
+      execute: () => {
+        const seconds = uptimeSeconds();
+        return {
+          text: "⏳ MUSHII CORE uptime: " + formatUptime(seconds),
+          seconds: Math.floor(seconds)
+        };
+      }
     },
     {
       name: "calc",
