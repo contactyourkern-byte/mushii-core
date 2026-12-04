@@ -1,0 +1,16 @@
+{
+  "name": "mushii-core",
+  "version": "0.1.0",
+  "description": "Original modular foundation for the MUSHII personal automation assistant",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node --watch src/index.js",
+    "test": "node --test",
+    "check": "node --check src/index.js"
+  }
+}
