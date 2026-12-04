@@ -30,7 +30,7 @@ An adapter receives an external event, validates and normalizes it, then emits a
 
 ## WhatsApp integration decision
 
-No WhatsApp library is selected in this initial commit. We will evaluate compatibility, maintenance, licensing, platform terms, Android/Termux behavior and event coverage before adding an adapter. The connection must support private messages and Status events reliably; library selection is a deliberate engineering decision, not a copied dependency list.
+The initial transport candidate is the official WhiskeySockets Baileys package, pinned exactly to 7.0.2 behind an internal adapter. Its 7.0.2 release on 2026-12-04 is a security release; do not use older 7.0.0/7.0.1 builds. The upstream install guide requires Node.js 20 or later, and MUSHII targets Node.js 22 or later. Version 7 introduced breaking changes, so all third-party calls must remain inside the adapter. We will install-test on Termux before implementing login or creating any authentication state. The adapter must support private messages and Status events reliably; the exact event contract will be validated against the pinned package before features depend on it. This is an infrastructure dependency, not copied bot application code.
 
 ## Current implementation
 
