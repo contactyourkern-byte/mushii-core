@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="MUSHII green sprout symbol">
+  <defs>
+    <linearGradient id="leaf" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#a6ff36"/>
+      <stop offset=".44" stop-color="#13f34c"/>
+      <stop offset="1" stop-color="#00a92c"/>
+    </linearGradient>
+    <linearGradient id="stem" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#00a92c"/>
+      <stop offset=".48" stop-color="#69ff24"/>
+      <stop offset="1" stop-color="#00c83a"/>
+    </linearGradient>
+    <filter id="glow" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="17" result="blur"/>
+      <feColorMatrix in="blur" type="matrix" values="0 0 0 0 0.02 0 0 0 0 1 0 0 0 0 0.12 0 0 0 .9 0" result="greenGlow"/>
+      <feMerge><feMergeNode in="greenGlow"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="softGlow" x="-80%" y="-80%" width="260%" height="260%">
+      <feGaussianBlur stdDeviation="28"/>
+    </filter>
+  </defs>
+  <rect width="512" height="512" fill="#000"/>
+  <g opacity=".42" filter="url(#softGlow)" fill="#00df35">
+    <ellipse cx="256" cy="228" rx="174" ry="112"/>
+    <ellipse cx="256" cy="335" rx="30" ry="88"/>
+  </g>
+  <g filter="url(#glow)">
+    <path d="M256 238 C224 205 187 113 126 82 C80 59 48 84 49 137 C50 194 101 215 169 219 C210 222 240 226 256 238Z" fill="url(#leaf)"/>
+    <path d="M256 238 C288 205 325 113 386 82 C432 59 464 84 463 137 C462 194 411 215 343 219 C302 222 272 226 256 238Z" fill="url(#leaf)"/>
+    <path d="M256 236 C256 263 256 307 256 353" fill="none" stroke="url(#stem)" stroke-width="25" stroke-linecap="round"/>
+    <path d="M256 237 C217 227 166 224 104 209" fill="none" stroke="#c4ff66" stroke-opacity=".24" stroke-width="5" stroke-linecap="round"/>
+    <path d="M256 237 C295 227 346 224 408 209" fill="none" stroke="#c4ff66" stroke-opacity=".24" stroke-width="5" stroke-linecap="round"/>
+    <path d="M256 237 C256 267 256 309 256 351" fill="none" stroke="#d7ff83" stroke-opacity=".28" stroke-width="4" stroke-linecap="round"/>
+  </g>
+</svg>
