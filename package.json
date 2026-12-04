@@ -16,5 +16,9 @@
   },
   "dependencies": {
     "@whiskeysockets/baileys": "7.0.2"
+  },
+  "allowScripts": {
+    "@whiskeysockets/baileys@7.0.2": true,
+    "protobufjs@7.6.6": true
   }
 }
