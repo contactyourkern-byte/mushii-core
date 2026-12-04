@@ -14,7 +14,7 @@ before(async () => {
     server.listen(0, "127.0.0.1", resolve);
   });
   const address = server.address();
-  baseUrl = \`http://127.0.0.1:\${address.port}\`;
+  baseUrl = "http://127.0.0.1:" + address.port;
 });
 
 after(async () => {
@@ -26,7 +26,7 @@ after(async () => {
 });
 
 test("health is public, no-store and confirms pairing is disabled", async () => {
-  const response = await fetch(\`\${baseUrl}/api/v1/health\`, {
+  const response = await fetch(baseUrl + "/api/v1/health", {
     headers: { Origin: portalOrigin }
   });
   const body = await response.json();
@@ -40,7 +40,7 @@ test("health is public, no-store and confirms pairing is disabled", async () => 
 });
 
 test("rejects a foreign website origin", async () => {
-  const response = await fetch(\`\${baseUrl}/api/v1/health\`, {
+  const response = await fetch(baseUrl + "/api/v1/health", {
     headers: { Origin: "https://untrusted.example" }
   });
   const body = await response.json();
@@ -50,7 +50,7 @@ test("rejects a foreign website origin", async () => {
 });
 
 test("requires owner authentication before accepting pairing requests", async () => {
-  const response = await fetch(\`\${baseUrl}/api/v1/pairing-attempts\`, {
+  const response = await fetch(baseUrl + "/api/v1/pairing-attempts", {
     method: "POST",
     headers: {
       Origin: portalOrigin,
@@ -65,11 +65,11 @@ test("requires owner authentication before accepting pairing requests", async ()
 });
 
 test("validates phone format but never creates a fake pairing session", async () => {
-  const invalid = await fetch(\`\${baseUrl}/api/v1/pairing-attempts\`, {
+  const invalid = await fetch(baseUrl + "/api/v1/pairing-attempts", {
     method: "POST",
     headers: {
       Origin: portalOrigin,
-      Authorization: \`Bearer \${ownerToken}\`,
+      Authorization: "Bearer " + ownerToken,
       "Content-Type": "application/json"
     },
     body: JSON.stringify({ phoneNumber: "not-a-number" })
@@ -77,11 +77,11 @@ test("validates phone format but never creates a fake pairing session", async ()
   assert.equal(invalid.status, 400);
   assert.equal((await invalid.json()).error.code, "INVALID_PHONE_NUMBER");
 
-  const valid = await fetch(\`\${baseUrl}/api/v1/pairing-attempts\`, {
+  const valid = await fetch(baseUrl + "/api/v1/pairing-attempts", {
     method: "POST",
     headers: {
       Origin: portalOrigin,
-      Authorization: \`Bearer \${ownerToken}\`,
+      Authorization: "Bearer " + ownerToken,
       "Content-Type": "application/json"
     },
     body: JSON.stringify({ phoneNumber: "250788123456" })
@@ -95,11 +95,11 @@ test("validates phone format but never creates a fake pairing session", async ()
 });
 
 test("rejects a pairing request that is not JSON", async () => {
-  const response = await fetch(\`\${baseUrl}/api/v1/pairing-attempts\`, {
+  const response = await fetch(baseUrl + "/api/v1/pairing-attempts", {
     method: "POST",
     headers: {
       Origin: portalOrigin,
-      Authorization: \`Bearer \${ownerToken}\`,
+      Authorization: "Bearer " + ownerToken,
       "Content-Type": "text/plain"
     },
     body: "phoneNumber=250788123456"
