@@ -21,7 +21,7 @@ export class EventBus {
 
   async emit(eventName, payload) {
     const handlers = [...(this.#listeners.get(eventName) ?? [])];
-    const results = await Promise.allSettled(handlers.map((handler) => handler(payload)));
+    const results = await Promise.allSettled(handlers.map((handler) => Promise.resolve().then(() => handler(payload))));
     const errors = results.filter((result) => result.status === "rejected").map((result) => result.reason);
     if (errors.length > 0) {
       throw new AggregateError(errors, `One or more handlers failed for event: ${eventName}`);
