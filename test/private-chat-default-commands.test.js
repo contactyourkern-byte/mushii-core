@@ -20,7 +20,7 @@ test("safe calculator rejects code, invalid expressions and non-finite results",
   assert.throws(() => evaluateMathExpression("2 + (3 * 4"), /closing parenthesis/);
   assert.throws(() => evaluateMathExpression("5 / 0"), /Division by zero/);
   assert.throws(() => evaluateMathExpression("2 ** 10000"), /not finite/);
-  assert.throws(() => evaluateMathExpression(""), /number/);
+  assert.throws(() => evaluateMathExpression(""), /expression/);
   assert.throws(() => evaluateMathExpression("1".repeat(129)), /too long/);
 });
 
