@@ -11,15 +11,19 @@ export class MushiiApplication {
 
   async start() {
     if (this.started) return;
+
+    if (this.config.whatsappEnabled) {
+      throw new Error(
+        "WhatsApp cannot start yet: the WhatsApp adapter and secure auth storage are not implemented."
+      );
+    }
+
     this.started = true;
     this.logger.info("MUSHII CORE initialized", {
       nodeEnv: this.config.nodeEnv,
       timezone: this.config.timezone,
       whatsappEnabled: this.config.whatsappEnabled
     });
-    if (this.config.whatsappEnabled) {
-      this.logger.warn("WhatsApp is enabled in configuration, but no adapter is installed yet");
-    }
   }
 
   async stop() {
