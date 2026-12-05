@@ -14,7 +14,7 @@ services:
     volumes:
       - mushii_whatsapp_auth:/data/auth
     ports:
-      - "8787:8787"
+      - "127.0.0.1:8787:8787"
     init: true
     stop_grace_period: 30s
 
