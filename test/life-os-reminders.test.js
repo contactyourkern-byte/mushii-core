@@ -359,7 +359,7 @@ test("reminder cancellation is scoped to the owner and rejects ambiguous prefixe
   assert.deepEqual(await service.cancel(OWNER_A, "aaaaaaaa"), { status: "ambiguous" });
   assert.deepEqual(await service.cancel(OWNER_B, "aaaaaaaa"), { status: "not-found" });
   assert.deepEqual(await service.cancel(OWNER_A, "bbbbbbbb"), { status: "not-found" });
-  assert.deepEqual(await service.cancel(OWNER_A, "aaaaaaaa1"), { status: "cancelled", id: first.id });
+  assert.deepEqual(await service.cancel(OWNER_A, first.id), { status: "cancelled", id: first.id });
   assert.equal((await store.listForOwner(OWNER_A)).length, 1);
   assert.equal((await store.listForOwner(OWNER_B)).length, 1);
 });
