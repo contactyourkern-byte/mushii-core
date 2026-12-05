@@ -24,10 +24,6 @@ src/
 - **Storage** owns persistence and must never write credentials to the public repository.
 - **Dashboard** exposes only authenticated, intentionally selected controls.
 
-## Feature lifecycle
-
-`MushiiApplication` accepts a synchronous feature factory and constructs a `FeatureRuntime` against its own event bus, logger and config. The factory creates modules without starting external work. The runtime then starts features sequentially, rolls back partial startup and stops features in reverse order. A cleanup failure is aggregated and marks the runtime faulted to prevent unsafe in-process restart. The lifecycle coordinator is infrastructure only: concrete Notes, Reminders and private-command modules remain separate until reviewed and explicitly integrated. See [feature lifecycle](feature-lifecycle.md).
-
 ## Event flow
 
 An adapter receives an external event, validates and normalizes it, then emits an internal event. A feature evaluates its rules and permissions. The automation layer checks whether the action is enabled, authorized and within configured limits before execution. Outcomes are logged without secrets.
@@ -48,11 +44,10 @@ The adapter is deliberately not wired into application startup yet.
 - Direct PN JIDs (`@s.whatsapp.net`) and LID JIDs (`@lid`) may become `whatsapp.private-message` events when `fromMe` is false.
 - `status@broadcast` is routed to the distinct `whatsapp.status` event. Group, newsletter, broadcast and self-sent messages do not become private-message events.
 - `sendText()` accepts only direct PN/LID destinations. `stop()` closes the transport without account logout or auth deletion.
-- The auth-store component and application feature lifecycle are being implemented as separate reviewable modules; neither enables pairing by itself.
-- There is no reconnect loop, pairing method or QR handling in this adapter task.
+- There is no reconnect loop, pairing method, QR handling or real auth-store implementation in this adapter task.
 
 The event bus receives plain normalized values, not raw Baileys message objects. Message content is available to the internal private-message handler when needed, but bodies, phone numbers, credentials, tokens and pairing material must never be logged.
 
 ## Current implementation
 
-The repository includes configuration parsing, an asynchronous event bus, structured safe logging, application lifecycle tests, a static Session Portal preview and an isolated private API scaffold. The first mock-tested WhatsApp adapter implementation is being reviewed separately and is not wired into the runtime. Encrypted auth persistence and feature lifecycle orchestration are independent components; neither is wired to create a session or start a socket. Pairing, live WhatsApp connectivity, Status automation, downloader, AI provider and dashboard are not active.
+The repository includes configuration parsing, an asynchronous event bus, structured safe logging, application lifecycle tests, a static Session Portal preview and an isolated private API scaffold. The first mock-tested WhatsApp adapter implementation is being reviewed separately and is not wired into the runtime. Secure auth persistence, pairing, live WhatsApp connectivity, Status automation, downloader, AI provider and dashboard are not active.
