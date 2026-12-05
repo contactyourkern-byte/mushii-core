@@ -88,7 +88,6 @@ export class WhatsAppAdapter {
   #pairingRequest = null;
   #connectionState = "idle";
   #hasConnectionUpdate = false;
-  #lastDisconnectCode = null;
 
   constructor({ socketFactory, authStore, eventBus, logger = null }) {
     if (typeof socketFactory !== "function") {
@@ -289,7 +288,6 @@ export class WhatsAppAdapter {
     this.#authState = authState;
     this.#connectionState = "connecting";
     this.#hasConnectionUpdate = false;
-    this.#lastDisconnectCode = null;
 
     try {
       socket.ev.process(async (events) => this.#processEvents(events));
@@ -343,13 +341,11 @@ export class WhatsAppAdapter {
     if (connectionUpdate?.connection === "open") {
       this.#hasConnectionUpdate = true;
       this.#connectionState = "open";
-      this.#lastDisconnectCode = null;
       await this.#emit(WHATSAPP_EVENTS.CONNECTION, { state: "open" });
     } else if (connectionUpdate?.connection === "close") {
       const statusCode = readDisconnectCode(connectionUpdate);
       this.#hasConnectionUpdate = true;
       this.#connectionState = "closed";
-      this.#lastDisconnectCode = statusCode;
       if (this.#pairingRequest) {
         this.#pairingRequest.reject(new Error("WhatsApp transport closed before a pairing code was issued."));
       }
