@@ -58,8 +58,8 @@ function setAuthenticated(value) {
   loginButton.hidden = value;
   lockButton.hidden = !value;
   ownerTokenInput.disabled = value;
-  pairButton.disabled = !value || !backendReady || busy || sessionPaired;
-  phoneInput.disabled = !value || !backendReady || busy || sessionPaired;
+  pairButton.disabled = !value || !backendReady || busy || sessionPaired || Boolean(activeAttemptId);
+  phoneInput.disabled = !value || !backendReady || busy || sessionPaired || Boolean(activeAttemptId);
 }
 
 function apiUrl(path) {
@@ -221,7 +221,16 @@ loginForm.addEventListener("submit", async (event) => {
     const payload = await request("/api/v1/session");
     setAuthenticated(true);
     showSession(payload.session);
-    setNotice("Owner authenticated", "The token is held only in this page's memory and will be cleared when you lock or reload the page.", "success");
+    if (payload.activeAttempt) {
+      activeAttemptId = payload.activeAttempt.id;
+      showPairingCode(payload.activeAttempt.pairingCode || null);
+      challengeState.textContent = payload.activeAttempt.status === "awaiting_link" ? "WAITING" : "STARTING";
+      setConnectionStatus("Restored active pairing request", "The private backend still owns this pairing request.", "busy");
+      setNotice("Pairing request restored", "The active request was recovered from the private backend. Keep this page open while WhatsApp is linked.", "success");
+      pollAttempt();
+    } else {
+      setNotice("Owner authenticated", "The token is held only in this page's memory and will be cleared when you lock or reload the page.", "success");
+    }
   } catch (error) {
     ownerToken = null;
     setAuthenticated(false);
