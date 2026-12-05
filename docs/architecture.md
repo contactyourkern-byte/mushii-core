@@ -44,16 +44,18 @@ The adapter is deliberately not wired into application startup yet.
 - Direct PN JIDs (`@s.whatsapp.net`) and LID JIDs (`@lid`) may become `whatsapp.private-message` events when `fromMe` is false.
 - `status@broadcast` is routed to the distinct `whatsapp.status` event. Group, newsletter, broadcast and self-sent messages do not become private-message events.
 - `sendText()` accepts only direct PN/LID destinations. `stop()` closes the transport without account logout or auth deletion.
-- The owner-initiated pairing method is called only by the private cloud Session Portal service. The browser never owns the socket or auth state.
+- The owner-initiated pairing method is called only by the private Session Portal service. The browser never owns the socket or auth state; it submits an authenticated request to the API.
 
 The event bus receives plain normalized values, not raw Baileys message objects. Message content is available to the internal private-message handler when needed, but bodies, phone numbers, credentials, tokens and pairing material must never be logged.
 
 ## Session Portal deployment boundary
 
-GitHub Pages serves only static assets. The cloud API runs as a separate long-lived Node.js service and composes the Baileys adapter with the AES-256-GCM auth store. The auth directory must be mounted on persistent private storage. The initial deployment is single-owner and single-instance because active pairing attempts and rate limits are process-local.
+GitHub Pages serves only the static Session Portal. The initial host is the owner's Android phone running Node.js in Termux. The Session Portal API binds to `127.0.0.1:8787`, so it is not exposed to the public internet; the browser page must be opened on the same Android phone and calls the loopback API. The encrypted AES-256-GCM auth vault defaults to `~/.local/share/mushii/auth`. The initial service is single-owner and single-instance because active pairing attempts and rate limits are process-local.
 
-The browser holds the owner token in memory only and receives only a temporary pairing code plus non-secret connection status. Long-lived credentials and Signal keys never leave the backend vault. Pairing is not performed from Termux.
+The browser holds the owner token in memory only and receives only a temporary pairing code plus non-secret connection status. Long-lived credentials and Signal keys never leave the Termux vault. Pairing remains browser-only: no pairing code is requested or entered in the Termux shell. A browser on another device cannot reach the phone's loopback API; remote browser access would require a separately reviewed HTTPS tunnel.
+
+Termux hosting is not independent cloud uptime. The phone must remain powered, connected to the internet, and allowed to keep Termux running. Android battery management or process termination can interrupt the bot. `termux-wake-lock` helps keep the CPU awake but increases battery use.
 
 ## Current implementation
 
-The repository includes configuration parsing, an asynchronous event bus, structured safe logging, private command primitives, the WhatsApp adapter, encrypted auth persistence and a browser-based Session Portal API with a cloud pairing manager. Live WhatsApp pairing remains disabled until the private cloud backend is deployed with its required secrets and persistent volume, and then verified with the owner's device. Status automation, call blocking, AI and Life OS activation are separate follow-up stages.
+The repository includes configuration parsing, an asynchronous event bus, structured safe logging, private command primitives, the WhatsApp adapter, encrypted auth persistence and a browser-based Session Portal API with a pairing manager. The Termux hosting path is being prepared for same-device browser pairing. The WhatsApp adapter is not yet wired into the general MUSHII application runtime; live private messaging, Status automation, media handling, AI and Life OS must be integrated and tested before the bot is production-ready.
