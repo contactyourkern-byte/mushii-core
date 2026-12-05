@@ -194,6 +194,11 @@ export class WhatsAppPairingManager {
     return publicAttempt(this.#attempt);
   }
 
+  getActiveAttempt() {
+    if (!this.#attempt || !ACTIVE_ATTEMPT_STATES.has(this.#attempt.status)) return null;
+    return publicAttempt(this.#attempt);
+  }
+
   getSessionStatus() {
     if (this.#transport?.adapter?.connectionState === "open") {
       this.#sessionState = "connected";
