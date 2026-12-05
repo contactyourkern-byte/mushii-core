@@ -58,6 +58,10 @@ jobs:
             grep -Fq 'The private backend URL has not been configured yet.'
           curl --fail --silent --show-error --location "${base}/config.js" |
             grep -Fq 'apiBaseUrl'
+          curl --fail --silent --show-error --location "${base}/config.js" |
+            grep -Fq 'http://127.0.0.1:8787'
+          curl --fail --silent --show-error --location "${base}/app.js" |
+            grep -Fq 'requestOptions.targetAddressSpace = "loopback"'
           curl --fail --silent --show-error --location "${base}/styles.css" |
             grep -Fq -- '--green:'
           curl --fail --silent --show-error --location "${base}/assets/mushii-logo.svg" |
