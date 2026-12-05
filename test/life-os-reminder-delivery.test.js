@@ -93,7 +93,7 @@ test("delivery errors propagate generically so the reminder scheduler can retry"
     eventBus.emit(REMINDER_DUE_EVENT, reminder()),
     (error) => {
       assert.ok(error instanceof AggregateError);
-      assert.match(error.message, /handler failed/);
+      assert.match(error.message, /handlers failed/);
       assert.doesNotMatch(error.message, /secret auth state/);
       return true;
     }
