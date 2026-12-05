@@ -33,11 +33,14 @@ jobs:
       - name: Upload portal
         uses: actions/upload-pages-artifact@v5.0.0
         with:
+          name: mushii-pages-${{ github.run_id }}-${{ github.run_attempt }}
           path: session-portal
 
       - name: Deploy portal
         id: deployment
         uses: actions/deploy-pages@v5.0.1
+        with:
+          artifact_name: mushii-pages-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Verify deployed pairing portal
         env:
