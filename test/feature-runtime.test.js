@@ -36,7 +36,7 @@ test("validates the feature list and unique lifecycle contracts", () => {
   ]), /unique/);
   assert.throws(() => new FeatureRuntime([
     { name: "notes", start() {} }
-  ]), /start\\(\\) and stop\\(\\)/);
+  ]), /start\(\) and stop\(\)/);
 });
 
 test("starts features in declaration order and stops them in reverse order", async () => {
