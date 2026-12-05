@@ -53,6 +53,13 @@ test("requires a valid 32-byte encryption key", () => {
     }),
     /canonical base64/
   );
+  assert.throws(
+    () => new EncryptedWhatsAppAuthStore({
+      directory: "/tmp/auth",
+      encryptionKey: " " + KEY.toString("base64")
+    }),
+    /canonical base64/
+  );
 });
 
 test("a missing vault returns null and never generates credentials", async () => {
@@ -328,6 +335,14 @@ test("rejects unsupported key types and malformed Signal key updates", async () 
     await assert.rejects(
       auth.keys.get("session", ["", "valid"]),
       /non-empty strings/
+    );
+    await assert.rejects(
+      auth.keys.set(JSON.parse('{"session":{"__proto__":"blocked"}}')),
+      /safe, non-empty strings/
+    );
+    await assert.rejects(
+      auth.keys.set(JSON.parse('{"session":{"constructor":"blocked"}}')),
+      /safe, non-empty strings/
     );
   } finally {
     await fixture.cleanup();
