@@ -48,6 +48,7 @@ test("rejects malformed, non-canonical or wrong-sized auth encryption keys", () 
   const wrongLength = Buffer.alloc(31, 0x42).toString("base64");
   const tooLong = Buffer.alloc(33, 0x42).toString("base64");
   const valid = Buffer.alloc(32, 0x42).toString("base64");
+  const urlSafe = Buffer.alloc(32, 0xff).toString("base64").replace(/\//g, "_");
 
   for (const value of [
     "not-a-key",
@@ -56,8 +57,7 @@ test("rejects malformed, non-canonical or wrong-sized auth encryption keys", () 
     tooLong,
     " " + valid,
     valid + " ",
-    valid.replace(/\+/g, "-"),
-    valid.replace(/\//g, "_")
+    urlSafe
   ]) {
     assert.throws(
       () => loadConfig({ MUSHII_AUTH_ENCRYPTION_KEY: value }),
