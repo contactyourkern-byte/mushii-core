@@ -149,6 +149,7 @@ test("in-flight duplicates are blocked and completed IDs are bounded", async () 
     name: "slow",
     execute: () => {
       executions += 1;
+      if (executions > 1) return "done";
       return new Promise((resolve) => { finish = () => resolve("done"); });
     }
   });
