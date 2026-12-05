@@ -1,3 +1,5 @@
+import { homedir } from "node:os";
+import { join } from "node:path";
 import { EventBus } from "../core/event-bus.js";
 import { EncryptedWhatsAppAuthStore } from "../adapters/whatsapp/encrypted-auth-store.js";
 import { WhatsAppAdapter } from "../adapters/whatsapp/adapter.js";
@@ -17,7 +19,7 @@ function requiredEnv(name, minimumLength = 1) {
   return value;
 }
 
-const host = process.env.MUSHII_API_HOST || "0.0.0.0";
+const host = process.env.MUSHII_API_HOST || "127.0.0.1";
 const port = Number(process.env.PORT || process.env.MUSHII_API_PORT || "8787");
 
 if (!Number.isInteger(port) || port < 1 || port > 65535) {
@@ -25,7 +27,7 @@ if (!Number.isInteger(port) || port < 1 || port > 65535) {
 }
 
 const authStore = new EncryptedWhatsAppAuthStore({
-  directory: process.env.WHATSAPP_AUTH_DIR || "/data/auth",
+  directory: process.env.WHATSAPP_AUTH_DIR || join(homedir(), ".local", "share", "mushii", "auth"),
   encryptionKey: requiredEnv("MUSHII_AUTH_ENCRYPTION_KEY")
 });
 
@@ -60,7 +62,7 @@ await pairingManager.start();
 
 server.listen(port, host, () => {
   console.info("[MUSHII Portal] Private API listening on " + host + ":" + port);
-  console.info("[MUSHII Portal] WhatsApp auth vault is encrypted and stored on the mounted private volume.");
+  console.info("[MUSHII Portal] WhatsApp auth vault is encrypted and stored in the configured private auth directory.");
   console.info("[MUSHII Portal] No phone numbers, pairing codes, owner tokens or auth data are logged.");
 });
 
