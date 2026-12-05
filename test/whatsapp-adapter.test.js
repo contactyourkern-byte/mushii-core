@@ -10,6 +10,7 @@ import {
   isPrivateWhatsAppJid,
   WHATSAPP_STATUS_JID
 } from "../src/adapters/whatsapp/jids.js";
+import { initAuthCreds } from "../src/adapters/whatsapp/baileys-socket-factory.js";
 
 function createHarness({ authState = { creds: { registered: true }, keys: {} } } = {}) {
   let processEvents;
@@ -430,4 +431,18 @@ test("waitForConnection rejects when the transport closes before opening", async
 
   await assert.rejects(waiting, /closed before a connection was established/);
   assert.equal(harness.adapter.connectionState, "closed");
+});
+
+
+test("pinned Baileys initAuthCreds creates an unregistered credential set for explicit pairing", () => {
+  const credentials = initAuthCreds();
+
+  assert.equal(credentials.registered, false);
+  assert.equal(typeof credentials.registrationId, "number");
+  assert.equal(typeof credentials.advSecretKey, "string");
+  assert.ok(credentials.noiseKey.public instanceof Uint8Array);
+  assert.ok(credentials.noiseKey.private instanceof Uint8Array);
+  assert.ok(credentials.pairingEphemeralKeyPair.public instanceof Uint8Array);
+  assert.ok(credentials.signedIdentityKey.public instanceof Uint8Array);
+  assert.ok(credentials.signedPreKey.keyPair.private instanceof Uint8Array);
 });
