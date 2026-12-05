@@ -91,11 +91,11 @@ function safePairingErrorSummary(error, phoneNumber) {
   if (typeof error?.message === "string" && error.message.length > 0) {
     const message = error.message
       .replaceAll(phoneNumber, "[redacted-phone]")
-      .replace(/\\b[\\w.+-]+@(s\\.whatsapp\\.net|lid|g\\.us|newsletter)\\b/gi, "[redacted-jid]")
-      .replace(/\\b\\d{8,15}\\b/g, "[redacted-number]")
-      .replace(/\\b[A-Za-z0-9_-]{24,}\\b/g, "[redacted-value]")
-      .replace(/\\b(token|secret|key|password|authorization)\\s*[:=]\\s*\\S+/gi, "$1=[redacted]")
-      .replace(/[\\r\\n\\t]+/g, " ")
+      .replace(/\b[\w.+-]+@(s\.whatsapp\.net|lid|g\.us|newsletter)\b/gi, "[redacted-jid]")
+      .replace(/\b\d{8,15}\b/g, "[redacted-number]")
+      .replace(/\b[A-Za-z0-9_-]{24,}\b/g, "[redacted-value]")
+      .replace(/\b(token|secret|key|password|authorization)\s*[:=]\s*\S+/gi, "$1=[redacted]")
+      .replace(/[\r\n\t]+/g, " ")
       .slice(0, 160);
     if (message) parts.push("message=" + message);
   }
