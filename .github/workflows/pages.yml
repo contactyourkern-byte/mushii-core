@@ -62,6 +62,9 @@ jobs:
             grep -Fq 'http://127.0.0.1:8787'
           curl --fail --silent --show-error --location "${base}/app.js" |
             grep -Fq 'requestOptions.targetAddressSpace = "loopback"'
+          printf '%s' "$html" | grep -Fq 'id="connect-local"'
+          curl --fail --silent --show-error --location "${base}/app.js" |
+            grep -Fq 'connectLocalButton.addEventListener("click"'
           curl --fail --silent --show-error --location "${base}/styles.css" |
             grep -Fq -- '--green:'
           curl --fail --silent --show-error --location "${base}/assets/mushii-logo.svg" |
