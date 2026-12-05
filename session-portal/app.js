@@ -1,4 +1,6 @@
 const apiBaseUrl = String(window.MUSHII_PORTAL_CONFIG?.apiBaseUrl || "").trim().replace(/\/$/, "");
+const apiBase = apiBaseUrl ? new URL(apiBaseUrl) : null;
+const isLoopbackApi = Boolean(apiBase && ["localhost", "127.0.0.1", "[::1]"].includes(apiBase.hostname));
 const loginForm = document.querySelector("#login-form");
 const ownerTokenInput = document.querySelector("#owner-token");
 const loginButton = document.querySelector("#login-button");
@@ -105,7 +107,7 @@ async function request(path, { method = "GET", body = undefined, authenticate = 
   }
   if (body !== undefined) headers["Content-Type"] = "application/json";
 
-  const response = await fetch(apiUrl(path), {
+  const requestOptions = {
     method,
     headers,
     body: body === undefined ? undefined : JSON.stringify(body),
@@ -113,7 +115,10 @@ async function request(path, { method = "GET", body = undefined, authenticate = 
     credentials: "omit",
     redirect: "error",
     referrerPolicy: "no-referrer"
-  });
+  };
+  // Chrome's Local Network Access checks require the local address space to be explicit.
+  if (isLoopbackApi) requestOptions.targetAddressSpace = "loopback";
+  const response = await fetch(apiUrl(path), requestOptions);
   let payload;
   try {
     payload = await response.json();
@@ -146,7 +151,7 @@ function showSession(session) {
     pairButton.disabled = true;
     phoneInput.disabled = true;
     setConnectionStatus("WhatsApp connected", "The private backend reports an active WhatsApp connection.", "connected");
-    setNotice("Connection established", "MUSHII is connected. Your long-lived auth data remains encrypted on the private backend.", "success");
+    setNotice("Connection established", "WhatsApp is connected. Your long-lived auth data remains encrypted in Termux private storage.", "success");
     return;
   }
   if (session.paired) {
@@ -214,8 +219,8 @@ async function pollAttempt() {
 async function checkBackend() {
   if (!apiBaseUrl) {
     backendReady = false;
-    setConnectionStatus("Private backend not configured", "The browser page is ready, but it needs the HTTPS URL of the deployed private API.", "offline");
-    setNotice("Backend URL required", "The public GitHub Pages site cannot host the WhatsApp socket. Deploy the private backend with persistent storage, then set its public HTTPS URL in config.js.", "info");
+    setConnectionStatus("Termux backend not configured", "Start the private MUSHII API on this same Android phone.", "offline");
+    setNotice("Local backend required", "Open this portal on the Android phone running Termux, then start the local MUSHII Session Portal API.", "info");
     return;
   }
 
@@ -227,7 +232,7 @@ async function checkBackend() {
     backendReady = payload?.pairing?.enabled === true;
     if (!backendReady) throw new Error("The backend is reachable, but WhatsApp pairing is not enabled.");
     setConnectionStatus("Private backend ready", "Owner authentication is available. Unlock the portal to continue.", "online");
-    setNotice("Private backend online", "The secure pairing service is reachable. Authenticate with your owner token to begin.", "success");
+    setNotice("Termux backend online", "The local pairing service is reachable. Authenticate with your owner token to begin.", "success");
   } catch (error) {
     backendReady = false;
     setConnectionStatus("Private backend unavailable", error.message, "offline");
@@ -238,7 +243,7 @@ async function checkBackend() {
 loginForm.addEventListener("submit", async (event) => {
   event.preventDefault();
   if (!backendReady) {
-    setNotice("Backend not ready", "The private cloud pairing API must be online before owner authentication.", "error");
+    setNotice("Backend not ready", "The MUSHII Session Portal service must be running in Termux before owner authentication.", "error");
     return;
   }
   const supplied = ownerTokenInput.value.trim();
