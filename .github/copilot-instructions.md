@@ -9,6 +9,9 @@ MUSHII is an original, private-chat-first personal assistant. Read these files b
 3. `docs/security.md`
 4. `docs/roadmap.md`
 5. `docs/development-workflow.md`
+6. `docs/legacy-feature-reference.md` when adding or prioritizing commands and product features
+
+Use the legacy MUSHII BOT and SILVA MD BOT repositories as product references for command names, aliases, help/menu conventions and user workflows. Verify the actual source behavior, adapt it to MUSHII CORE's architecture and current owner decisions, and document what is intentionally excluded. Do not copy monolithic handlers, plugin bundles or transport-specific code.
 
 Do not copy a complete WhatsApp bot repository or import unexplained command bundles. Keep MUSHII's own application logic independent from the selected transport library.
 
