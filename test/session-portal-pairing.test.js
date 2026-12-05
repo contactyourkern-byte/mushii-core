@@ -136,9 +136,6 @@ test("cloud pairing manager rejects invalid numbers and overlapping attempts", a
 });
 
 test("cloud pairing manager rejects concurrent creation before the first request finishes", async () => {
-  const harness = createManagerHarness();
-  await harness.manager.start();
-
   let resolveCode;
   const pendingPairing = createManagerHarness({
     pairBehavior: () => new Promise((resolve) => { resolveCode = resolve; })
