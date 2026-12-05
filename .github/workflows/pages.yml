@@ -50,22 +50,19 @@ jobs:
           base="${PAGE_URL%/}"
 
           html="$(curl --fail --silent --show-error --location --retry 8 --retry-all-errors --retry-delay 5 "${base}/")"
-          printf '%s' "$html" | grep -Fq 'MUSHII — Secure Session Portal'
-          printf '%s' "$html" | grep -Fq 'Owner access token'
-          printf '%s' "$html" | grep -Fq 'Pair a device'
+          app_js="$(curl --fail --silent --show-error --location "${base}/app.js")"
+          config_js="$(curl --fail --silent --show-error --location "${base}/config.js")"
+          styles_css="$(curl --fail --silent --show-error --location "${base}/styles.css")"
+          logo_svg="$(curl --fail --silent --show-error --location "${base}/assets/mushii-logo.svg")"
 
-          curl --fail --silent --show-error --location "${base}/app.js" |
-            grep -Fq 'The private backend URL has not been configured yet.'
-          curl --fail --silent --show-error --location "${base}/config.js" |
-            grep -Fq 'apiBaseUrl'
-          curl --fail --silent --show-error --location "${base}/config.js" |
-            grep -Fq 'http://127.0.0.1:8787'
-          curl --fail --silent --show-error --location "${base}/app.js" |
-            grep -Fq 'requestOptions.targetAddressSpace = "loopback"'
-          printf '%s' "$html" | grep -Fq 'id="connect-local"'
-          curl --fail --silent --show-error --location "${base}/app.js" |
-            grep -Fq 'connectLocalButton.addEventListener("click"'
-          curl --fail --silent --show-error --location "${base}/styles.css" |
-            grep -Fq -- '--green:'
-          curl --fail --silent --show-error --location "${base}/assets/mushii-logo.svg" |
-            grep -Fq '<svg'
+          [[ "$html" == *'MUSHII — Secure Session Portal'* ]]
+          [[ "$html" == *'Owner access token'* ]]
+          [[ "$html" == *'Pair a device'* ]]
+          [[ "$html" == *'id="connect-local"' ]]
+          [[ "$app_js" == *'The private backend URL has not been configured yet.'* ]]
+          [[ "$app_js" == *'requestOptions.targetAddressSpace = "loopback"'* ]]
+          [[ "$app_js" == *'connectLocalButton.addEventListener("click"'* ]]
+          [[ "$config_js" == *'apiBaseUrl'* ]]
+          [[ "$config_js" == *'http://127.0.0.1:8787'* ]]
+          [[ "$styles_css" == *'--green:'* ]]
+          [[ "$logo_svg" == *'<svg'* ]]
