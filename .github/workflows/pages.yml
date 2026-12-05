@@ -49,20 +49,33 @@ jobs:
           set -euo pipefail
           base="${PAGE_URL%/}"
 
-          html="$(curl --fail --silent --show-error --location --retry 8 --retry-all-errors --retry-delay 5 "${base}/")"
-          app_js="$(curl --fail --silent --show-error --location "${base}/app.js")"
-          config_js="$(curl --fail --silent --show-error --location "${base}/config.js")"
-          styles_css="$(curl --fail --silent --show-error --location "${base}/styles.css")"
-          logo_svg="$(curl --fail --silent --show-error --location "${base}/assets/mushii-logo.svg")"
+          assert_contains() {
+            local label="$1"
+            local body="$2"
+            local expected="$3"
+            if [[ "$body" != *"$expected"* ]]; then
+              echo "::error title=Pages verification::$label is missing from the deployed response"
+              echo "Response size: ${#body} bytes"
+              exit 1
+            fi
+            echo "Verified: $label"
+          }
 
-          [[ "$html" == *'MUSHII — Secure Session Portal'* ]]
-          [[ "$html" == *'Owner access token'* ]]
-          [[ "$html" == *'Pair a device'* ]]
-          [[ "$html" == *'id="connect-local"' ]]
-          [[ "$app_js" == *'The private backend URL has not been configured yet.'* ]]
-          [[ "$app_js" == *'requestOptions.targetAddressSpace = "loopback"'* ]]
-          [[ "$app_js" == *'connectLocalButton.addEventListener("click"'* ]]
-          [[ "$config_js" == *'apiBaseUrl'* ]]
-          [[ "$config_js" == *'http://127.0.0.1:8787'* ]]
-          [[ "$styles_css" == *'--green:'* ]]
-          [[ "$logo_svg" == *'<svg'* ]]
+          cache_key="${GITHUB_SHA}"
+          html="$(curl --fail --silent --show-error --location --retry 8 --retry-all-errors --retry-delay 5 -H 'Cache-Control: no-cache' "${base}/?v=${cache_key}")"
+          app_js="$(curl --fail --silent --show-error --location -H 'Cache-Control: no-cache' "${base}/app.js?v=${cache_key}")"
+          config_js="$(curl --fail --silent --show-error --location -H 'Cache-Control: no-cache' "${base}/config.js?v=${cache_key}")"
+          styles_css="$(curl --fail --silent --show-error --location -H 'Cache-Control: no-cache' "${base}/styles.css?v=${cache_key}")"
+          logo_svg="$(curl --fail --silent --show-error --location -H 'Cache-Control: no-cache' "${base}/assets/mushii-logo.svg?v=${cache_key}")"
+
+          assert_contains "Portal HTML title" "$html" 'MUSHII — Secure Session Portal'
+          assert_contains "Owner access form" "$html" 'Owner access token'
+          assert_contains "Pairing form" "$html" 'Pair a device'
+          assert_contains "Explicit local connection button" "$html" 'id="connect-local"'
+          assert_contains "API request error guard" "$app_js" 'The private backend URL has not been configured yet.'
+          assert_contains "Loopback address-space declaration" "$app_js" 'requestOptions.targetAddressSpace = "loopback"'
+          assert_contains "User-gesture local permission request" "$app_js" 'connectLocalButton.addEventListener("click"'
+          assert_contains "Portal API base setting" "$config_js" 'apiBaseUrl'
+          assert_contains "Termux loopback API URL" "$config_js" 'http://127.0.0.1:8787'
+          assert_contains "Portal stylesheet" "$styles_css" '--green:'
+          assert_contains "MUSHII logo" "$logo_svg" '<svg'
