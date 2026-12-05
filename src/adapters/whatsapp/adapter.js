@@ -261,7 +261,7 @@ export class WhatsAppAdapter {
       await this.#requestPendingPairingCode();
       return await pairingResult;
     } catch (error) {
-      request.reject(error);
+      if (request.requested) request.reject(error);
       await this.stop();
       throw error;
     } finally {
@@ -495,7 +495,9 @@ export class WhatsAppAdapter {
 
       const request = this.#pairingRequest;
       this.#pairingRequest = null;
-      request?.reject(new Error("WhatsApp pairing was cancelled."));
+      if (request?.requested) {
+        request.reject(new Error("WhatsApp pairing was cancelled."));
+      }
 
       const socket = this.#socket;
       if (!socket) return;
