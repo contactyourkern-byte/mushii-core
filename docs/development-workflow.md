@@ -10,7 +10,7 @@ The GitHub repository is the canonical home for MUSHII source code, tests, docum
 2. Create a focused branch from the latest `main`.
 3. Implement the change in GitHub, keeping source, tests and documentation together.
 4. Open a pull request to `main`.
-5. Let GitHub Actions run dependency audit, tests, syntax checks and the default-runtime smoke test.
+5. Let GitHub Actions run dependency audit, tests, automatic syntax checks across all JavaScript under `src/`, `test/`, `session-portal/` and `scripts/`, and the default-runtime smoke test.
 6. Review the diff, CI result and security implications before merging.
 7. Pull the merged change into Termux and run target-device checks where hardware or Android behavior matters.
 
@@ -42,4 +42,4 @@ Use GitHub Secrets only for CI or deployment values that genuinely need to be av
 
 ## Definition of done
 
-A change is ready for review when its behavior is documented, tests cover the important success and failure paths, `npm test` and `npm run check` pass, CI has completed, secrets are absent from the diff, and remaining limitations are stated honestly.
+A change is ready for review when its behavior is documented, tests cover the important success and failure paths, `npm test` and `npm run check` pass, CI has completed, secrets are absent from the diff, and remaining limitations are stated honestly. `npm run check` automatically discovers JavaScript files in the source, test, static Portal and scripts directories, so new files do not need to be manually appended to `package.json`.
