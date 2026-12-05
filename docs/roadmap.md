@@ -19,7 +19,8 @@ This is a staged plan, not a claim that the features are already implemented. A 
 ## Milestone 1 — WhatsApp Core
 - [x] Implement and test the mock-based WhatsApp adapter (PR #3; fake-socket tests only, no live connection)
 - [ ] Build the complete pairing lifecycle before any account connection
-- [ ] Persist WhatsApp credentials and Signal keys securely
+- [x] Implement encrypted local persistence for credentials and all pinned Baileys v7 Signal key types (unit-tested; not wired to pairing)
+- [ ] Wire the encrypted store into an explicit, secure pairing lifecycle with secret handling and restore validation
 - [ ] Receive and send private messages
 - [ ] Reconnect safely and expose connection health
 - [ ] Test on a dedicated account before enabling automations
