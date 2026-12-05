@@ -99,6 +99,7 @@ test("cloud pairing manager creates one challenge and hides it after connection"
   const attempt = await harness.manager.createAttempt("250788123456");
   assert.equal(attempt.status, "awaiting_link");
   assert.equal(attempt.pairingCode, "ABCD-1234");
+  assert.equal(harness.manager.getActiveAttempt().id, attempt.id);
   assert.equal("phoneNumber" in attempt, false);
   assert.equal(harness.created[0].adapter.phoneNumber, "250788123456");
 
@@ -143,6 +144,7 @@ test("cancelling a cloud pairing closes the socket without deleting auth state",
   assert.equal(cancelled.status, "cancelled");
   assert.equal("pairingCode" in cancelled, false);
   assert.equal(harness.created[0].adapter.stopped, true);
+  assert.equal(harness.manager.getActiveAttempt(), null);
   assert.deepEqual(harness.manager.getSessionStatus(), {
     state: "unpaired",
     paired: false
@@ -182,7 +184,9 @@ test("cloud Session Portal requires owner auth and exposes only temporary pairin
   };
   const session = await fetch(baseUrl + "/api/v1/session", { headers });
   assert.equal(session.status, 200);
-  assert.equal((await session.json()).session.state, "unpaired");
+  const sessionBody = await session.json();
+  assert.equal(sessionBody.session.state, "unpaired");
+  assert.equal(sessionBody.activeAttempt, null);
 
   const created = await fetch(baseUrl + "/api/v1/pairing-attempts", {
     method: "POST",
