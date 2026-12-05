@@ -9,9 +9,11 @@ The public GitHub Pages site is a static interface. It cannot securely generate 
 3. **Private MUSHII backend** will own the WhatsApp socket, pairing lifecycle and auth storage.
 4. **Private auth storage** must keep WhatsApp credentials and Signal keys together, outside Git and public hosting.
 
-The portal frontend is deployed at:
+The intended GitHub Pages URL is:
 
 \`https://contactyourkern-byte.github.io/mushii-core/\`
+
+The Pages workflow deploys the static `session-portal/` directory when matching changes reach `main`. Its post-deployment smoke test checks the HTML, JavaScript, CSS and logo. The repository's Pages settings must still select GitHub Actions, and the live URL has not yet been verified from this workflow.
 
 Its allowed browser Origin is:
 
@@ -84,13 +86,14 @@ Never serialize auth files into a public \`SESSION_ID\` string.
 
 ## Implementation sequence
 
-1. [x] Complete and deploy the static GitHub Pages frontend.
-2. [x] Add a private API scaffold with owner authentication and security tests.
-3. [ ] Run the API tests on Termux.
-4. [ ] Decide and secure the backend hosting/network path.
-5. [ ] Implement the WhatsApp adapter and pairing lifecycle.
-6. [ ] Add browser owner-auth UI and connect it to the private API.
-7. [ ] Test pairing, persistence, restore, revoke and failure handling.
-8. [ ] Pair the owner's WhatsApp only after explicit operator action.
+1. [x] Build the public static GitHub Pages frontend and deployment workflow.
+2. [ ] Configure GitHub Pages to use GitHub Actions and pass the live deployment smoke test.
+3. [x] Add a private API scaffold with owner authentication and security tests.
+4. [ ] Run the API tests on Termux.
+5. [ ] Decide and secure the backend hosting/network path.
+6. [ ] Implement the WhatsApp adapter and pairing lifecycle.
+7. [ ] Add browser owner-auth UI and connect it to the private API.
+8. [ ] Test pairing, persistence, restore, revoke and failure handling.
+9. [ ] Pair the owner's WhatsApp only after explicit operator action.
 
 Keep the public portal safe and informative while the backend is offline or pairing is disabled.
