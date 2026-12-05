@@ -111,20 +111,21 @@ export class WhatsAppPairingManager {
     if (!this.#started) {
       throw portalError("PAIRING_SERVICE_NOT_STARTED", "The private pairing service is not ready.", 503);
     }
-    if (this.#transport && this.#sessionState === "connected") {
-      throw portalError("SESSION_ALREADY_CONNECTED", "MUSHII is already connected to WhatsApp.", 409);
+    if (this.#sessionPaired) {
+      throw portalError("SESSION_ALREADY_REGISTERED", "A WhatsApp session already exists. Reconnect it instead of pairing again.", 409);
     }
     if (this.#attempt && ACTIVE_ATTEMPT_STATES.has(this.#attempt.status)) {
       throw portalError("PAIRING_IN_PROGRESS", "A pairing attempt is already active.", 409);
     }
-    if (this.#transport) {
-      await this.#disposeTransport(this.#transport);
-      this.#transport = null;
-    }
 
     const stored = await this.#authStore.load();
     if (stored?.creds?.registered === true) {
+      this.#sessionPaired = true;
       throw portalError("SESSION_ALREADY_REGISTERED", "A WhatsApp session already exists. Reconnect it instead of pairing again.", 409);
+    }
+    if (this.#transport) {
+      await this.#disposeTransport(this.#transport);
+      this.#transport = null;
     }
 
     const transport = this.#createTransport();
