@@ -80,7 +80,7 @@ async function readJson(request) {
 }
 
 function isValidPhoneNumber(value) {
-  return typeof value === "string" && /^[1-9]\\d{7,14}$/.test(value);
+  return typeof value === "string" && /^[1-9]\d{7,14}$/.test(value);
 }
 
 function validateOptions(options) {
@@ -248,7 +248,7 @@ export function createSessionPortalServer(options) {
       return;
     }
 
-    const attemptMatch = /^\\/api\\/v1\\/pairing-attempts\\/([a-f0-9-]{36})$/.exec(pathname);
+    const attemptMatch = /^\/api\/v1\/pairing-attempts\/([a-f0-9-]{36})$/.exec(pathname);
     if (attemptMatch && ["GET", "DELETE"].includes(request.method)) {
       if (!isOwnerAuthorized(request, config.ownerToken)) {
         sendJson(response, 401, { error: { code: "OWNER_AUTH_REQUIRED", message: "Owner authentication is required." } }, corsHeaders);
