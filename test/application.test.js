@@ -22,7 +22,10 @@ test("application starts and stops cleanly", async () => {
 });
 
 test("refuses to start WhatsApp before its adapter and auth storage exist", async () => {
-  const app = new MushiiApplication(loadConfig({ WHATSAPP_ENABLED: "true" }));
+  const app = new MushiiApplication(loadConfig({
+    WHATSAPP_ENABLED: "true",
+    MUSHII_AUTH_ENCRYPTION_KEY: Buffer.alloc(32, 0x51).toString("base64")
+  }));
 
   await assert.rejects(
     app.start(),
