@@ -223,6 +223,7 @@ loginForm.addEventListener("submit", async (event) => {
     showSession(payload.session);
     if (payload.activeAttempt) {
       activeAttemptId = payload.activeAttempt.id;
+      setAuthenticated(true);
       showPairingCode(payload.activeAttempt.pairingCode || null);
       challengeState.textContent = payload.activeAttempt.status === "awaiting_link" ? "WAITING" : "STARTING";
       setConnectionStatus("Restored active pairing request", "The private backend still owns this pairing request.", "busy");
