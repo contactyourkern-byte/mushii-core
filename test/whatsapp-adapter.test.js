@@ -310,3 +310,132 @@ test("stop closes the socket without logout or auth deletion and is idempotent",
   assert.equal(harness.counters().logoutCalls, 0);
   assert.equal(harness.saves.length, 0);
 });
+
+
+test("pair initializes a fresh encrypted auth state explicitly and requests a code only after the QR-ready update", async () => {
+  const harness = createHarness({ authState: null });
+  const pairing = harness.adapter.pair("250788123456", {
+    createInitialCredentials: async () => ({
+      registered: false,
+      advSecretKey: "test-only-secret"
+    })
+  });
+
+  await harness.waitUntilReady();
+  await harness.process({
+    "connection.update": { qr: "not-logged-and-never-returned-to-callers" }
+  });
+
+  assert.equal(await pairing, "MUSHII-4821");
+  assert.deepEqual(harness.initializations, [{
+    registered: false,
+    advSecretKey: "test-only-secret"
+  }]);
+  assert.deepEqual(harness.pairingCalls, ["250788123456"]);
+  assert.equal(harness.socketOptions.length, 1);
+  assert.equal(harness.socketOptions[0].auth.creds.registered, false);
+
+  // A second QR/update cannot generate another code for the same request.
+  await harness.process({
+    "connection.update": { qr: "another-placeholder" }
+  });
+  assert.equal(harness.pairingCalls.length, 1);
+
+  await harness.process({ "connection.update": { connection: "open" } });
+  assert.equal(await harness.adapter.waitForConnection(), true);
+  assert.equal(harness.adapter.connectionState, "open");
+});
+
+test("pair reuses a previously initialized but still-unregistered auth state", async () => {
+  const pendingAuthState = {
+    creds: { registered: false, registrationId: 7 },
+    keys: {}
+  };
+  const harness = createHarness({ authState: pendingAuthState });
+  const pairing = harness.adapter.pair("250788123456", {
+    createInitialCredentials: async () => {
+      throw new Error("existing pending credentials must be reused");
+    }
+  });
+
+  await harness.waitUntilReady();
+  await harness.process({ "connection.update": { qr: "placeholder" } });
+
+  assert.equal(await pairing, "MUSHII-4821");
+  assert.equal(harness.initializations.length, 0);
+  assert.deepEqual(harness.pairingCalls, ["250788123456"]);
+  assert.equal(harness.socketOptions[0].auth.creds.registrationId, 7);
+});
+
+test("pair refuses to create a second link for an already registered WhatsApp account", async () => {
+  const harness = createHarness();
+
+  await assert.rejects(
+    harness.adapter.pair("250788123456", {
+      createInitialCredentials: async () => ({ registered: false })
+    }),
+    /already paired/
+  );
+
+  assert.equal(harness.counters().loadCalls, 1);
+  assert.equal(harness.counters().factoryCalls, 0);
+  assert.equal(harness.initializations.length, 0);
+});
+
+test("pairing validates the owner phone number and explicit credential factory before touching storage", async () => {
+  const harness = createHarness();
+
+  await assert.rejects(
+    harness.adapter.pair("+250788123456", {
+      createInitialCredentials: async () => ({ registered: false })
+    }),
+    /8 to 15 digits/
+  );
+  await assert.rejects(
+    harness.adapter.pair("250 788 123456", {
+      createInitialCredentials: async () => ({ registered: false })
+    }),
+    /8 to 15 digits/
+  );
+  await assert.rejects(
+    harness.adapter.pair("250788123456"),
+    /createInitialCredentials/
+  );
+
+  assert.equal(harness.counters().loadCalls, 0);
+  assert.equal(harness.counters().factoryCalls, 0);
+});
+
+test("pairing failure from the Baileys code request is sanitized and closes the transport without logout", async () => {
+  const harness = createHarness({ authState: null });
+  harness.socket.requestPairingCode = async () => {
+    throw new Error("sensitive upstream detail should not escape");
+  };
+
+  const pairing = harness.adapter.pair("250788123456", {
+    createInitialCredentials: async () => ({ registered: false })
+  });
+
+  await harness.waitUntilReady();
+  await harness.process({ "connection.update": { qr: "placeholder" } });
+
+  await assert.rejects(pairing, /could not issue a pairing code/);
+  assert.equal(harness.counters().endCalls, 1);
+  assert.equal(harness.counters().logoutCalls, 0);
+});
+
+test("waitForConnection rejects when the transport closes before opening", async () => {
+  const harness = createHarness();
+  await harness.adapter.start();
+
+  const waiting = harness.adapter.waitForConnection({ timeoutMs: 2_000 });
+  await harness.process({
+    "connection.update": {
+      connection: "close",
+      lastDisconnect: { error: { output: { statusCode: 515 } } }
+    }
+  });
+
+  await assert.rejects(waiting, /closed before a connection was established/);
+  assert.equal(harness.adapter.connectionState, "closed");
+});
