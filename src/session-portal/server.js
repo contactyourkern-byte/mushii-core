@@ -99,7 +99,8 @@ function validateOptions(options) {
       typeof manager.createAttempt !== "function" ||
       typeof manager.getAttempt !== "function" ||
       typeof manager.cancelAttempt !== "function" ||
-      typeof manager.getSessionStatus !== "function"
+      typeof manager.getSessionStatus !== "function" ||
+      typeof manager.getActiveAttempt !== "function"
     ) {
       throw new TypeError("pairingManager does not implement the required Session Portal contract.");
     }
@@ -215,7 +216,10 @@ export function createSessionPortalServer(options) {
         sendJson(response, 503, { error: { code: "PAIRING_NOT_READY", message: "The private pairing service is not enabled." } }, corsHeaders);
         return;
       }
-      sendJson(response, 200, { session: config.pairingManager.getSessionStatus() }, corsHeaders);
+      sendJson(response, 200, {
+        session: config.pairingManager.getSessionStatus(),
+        activeAttempt: config.pairingManager.getActiveAttempt()
+      }, corsHeaders);
       return;
     }
 
