@@ -20,7 +20,7 @@ Content creation is intentionally outside the initial release scope.
 
 ## Project status
 
-The repository contains the first runtime foundation and an isolated Session Portal API scaffold. WhatsApp connectivity and pairing are **not implemented yet**. No WhatsApp session has been created.
+The repository contains the WhatsApp adapter, encrypted auth store and a cloud-hosted Session Portal pairing implementation. Live cloud deployment and real-device pairing still require configuration and verification; automated tests do not create a WhatsApp session.
 
 ## Requirements
 
@@ -45,16 +45,17 @@ The starter runtime does not connect to WhatsApp or perform background automatio
 
 ## Session Portal
 
-The public owner-facing frontend preview lives in [`session-portal/`](session-portal/). Its private API scaffold lives in [`src/session-portal/`](src/session-portal/).
+The owner-facing browser portal lives in [`session-portal/`](session-portal/). Its private API, WhatsApp pairing manager and encrypted auth integration live in [`src/session-portal/`](src/session-portal/).
 
-The API can be started separately with `npm run portal` after configuring the private `.env` values. It binds to localhost by default, requires a strong owner token, checks the exact portal Origin and reports pairing as disabled. It does not generate fake codes or store WhatsApp credentials.
+**WhatsApp pairing is performed in the browser portal, not in Termux.** GitHub Pages hosts the static frontend; a separate cloud container owns the WhatsApp socket and writes the encrypted auth vault to a persistent private volume. Configure the public backend URL in `session-portal/config.js` after deploying the private API.
 
-The static frontend is not connected to the private API. A secure hosting/network path and the full WhatsApp pairing lifecycle must be implemented before pairing is enabled. Read [the Session Portal API and security notes](docs/session-portal-api.md).
+See [Cloud Session Portal deployment](docs/cloud-session-portal-deployment.md), [API and security notes](docs/session-portal-api.md) and [WhatsApp pairing](docs/whatsapp-pairing.md).
+
 
 ## Security
 
 - Never commit `.env`, WhatsApp auth folders, session exports, API keys, tokens or personal data.
-- Treat WhatsApp authentication state as a password: keep it local or in a trusted secret store.
+- Treat WhatsApp authentication state as a password: keep it in the private encrypted cloud vault and back up its encryption key securely.
 - Use the least privilege required for each integration.
 - Automated actions must be configurable, rate-limited, logged safely and easy to disable.
 - Do not use automation to bypass privacy controls or access content a user is not authorized to access.
