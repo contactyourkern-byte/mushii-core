@@ -1,18 +1,295 @@
-const form = document.querySelector("#pair-form");
+const apiBaseUrl = String(window.MUSHII_PORTAL_CONFIG?.apiBaseUrl || "").trim().replace(/\\/$/, "");
+const loginForm = document.querySelector("#login-form");
+const ownerTokenInput = document.querySelector("#owner-token");
+const loginButton = document.querySelector("#login-button");
+const lockButton = document.querySelector("#lock-button");
+const pairForm = document.querySelector("#pair-form");
 const phoneInput = document.querySelector("#phone-number");
+const pairButton = document.querySelector("#pair-button");
 const message = document.querySelector("#portal-message");
+const backendStatus = document.querySelector("#backend-status");
+const connectionTitle = document.querySelector("#connection-title");
+const connectionDetail = document.querySelector("#connection-detail");
+const challengePanel = document.querySelector("#challenge-panel");
+const pairingCode = document.querySelector("#pairing-code");
+const challengeState = document.querySelector("#challenge-state");
+const cancelButton = document.querySelector("#cancel-pairing");
+const sessionPanel = document.querySelector("#session-panel");
+const sessionTitle = document.querySelector("#session-title");
+const sessionDetail = document.querySelector("#session-detail");
 
-form.addEventListener("submit", (event) => {
+let ownerToken = null;
+let backendReady = false;
+let activeAttemptId = null;
+let pollTimer = null;
+let busy = false;
+
+function setNotice(title, detail, kind = "info") {
+  const mark = message.querySelector(".notice-mark");
+  const heading = document.createElement("strong");
+  const body = document.createElement("span");
+  heading.textContent = title;
+  body.textContent = detail;
+  const paragraph = document.createElement("p");
+  paragraph.append(heading, document.createElement("br"), body);
+  mark.textContent = kind === "error" ? "!" : kind === "success" ? "✓" : "i";
+  message.replaceChildren(mark, paragraph);
+  message.dataset.kind = kind;
+}
+
+function setConnectionStatus(title, detail, kind = "offline") {
+  connectionTitle.textContent = title;
+  connectionDetail.textContent = detail;
+  const card = document.querySelector("#connection-status");
+  card.dataset.state = kind;
+  backendStatus.dataset.state = kind;
+  backendStatus.lastChild.textContent = " " + (kind === "online" ? "PRIVATE BACKEND READY" : kind === "connected" ? "WHATSAPP CONNECTED" : kind === "busy" ? "PAIRING IN PROGRESS" : "BACKEND STATUS");
+}
+
+function stopPolling() {
+  if (pollTimer !== null) {
+    clearTimeout(pollTimer);
+    pollTimer = null;
+  }
+}
+
+function setAuthenticated(value) {
+  loginButton.hidden = value;
+  lockButton.hidden = !value;
+  ownerTokenInput.disabled = value;
+  pairButton.disabled = !value || !backendReady || busy;
+  phoneInput.disabled = !value || !backendReady || busy;
+}
+
+function apiUrl(path) {
+  return apiBaseUrl + path;
+}
+
+async function request(path, { method = "GET", body = undefined, authenticate = true } = {}) {
+  if (!apiBaseUrl) throw new Error("The private backend URL has not been configured yet.");
+  const headers = { Accept: "application/json" };
+  if (authenticate) {
+    if (!ownerToken) throw new Error("Unlock the owner portal first.");
+    headers.Authorization = "Bearer " + ownerToken;
+  }
+  if (body !== undefined) headers["Content-Type"] = "application/json";
+
+  const response = await fetch(apiUrl(path), {
+    method,
+    headers,
+    body: body === undefined ? undefined : JSON.stringify(body),
+    cache: "no-store",
+    credentials: "omit",
+    redirect: "error",
+    referrerPolicy: "no-referrer"
+  });
+  let payload;
+  try {
+    payload = await response.json();
+  } catch {
+    throw new Error("The private backend returned an unreadable response.");
+  }
+  if (!response.ok) {
+    const error = payload?.error;
+    throw new Error(typeof error?.message === "string" ? error.message : "The private backend rejected the request.");
+  }
+  return payload;
+}
+
+function showPairingCode(value) {
+  pairingCode.textContent = value || "•••• ••••";
+  challengePanel.hidden = !value;
+  if (value) {
+    challengeState.textContent = "WAITING";
+  }
+}
+
+function showSession(session) {
+  if (!session) return;
+  if (session.state === "connected") {
+    sessionPanel.hidden = false;
+    sessionTitle.textContent = "WhatsApp connected";
+    sessionDetail.textContent = "Your encrypted authentication session is saved on the private backend.";
+    pairButton.disabled = true;
+    phoneInput.disabled = true;
+    setConnectionStatus("WhatsApp connected", "The private backend reports an active WhatsApp connection.", "connected");
+    setNotice("Connection established", "MUSHII is connected. Your long-lived auth data remains encrypted on the private backend.", "success");
+    return;
+  }
+  if (session.paired) {
+    sessionPanel.hidden = false;
+    sessionTitle.textContent = "WhatsApp session saved";
+    sessionDetail.textContent = "The backend has a registered session but is not currently connected. Restart or inspect the private backend before pairing again.";
+    pairButton.disabled = true;
+    phoneInput.disabled = true;
+    setConnectionStatus("Session saved, not connected", "A registered session exists on the private backend.", "busy");
+    return;
+  }
+  sessionPanel.hidden = true;
+  if (ownerToken && backendReady && !busy) {
+    pairButton.disabled = false;
+    phoneInput.disabled = false;
+  }
+}
+
+async function pollAttempt() {
+  if (!activeAttemptId || !ownerToken) return;
+  try {
+    const payload = await request("/api/v1/pairing-attempts/" + activeAttemptId);
+    const attempt = payload.attempt;
+    if (attempt.status === "awaiting_link") {
+      showPairingCode(attempt.pairingCode);
+      challengeState.textContent = "WAITING";
+      setConnectionStatus("Waiting for WhatsApp link", "Enter the temporary code in WhatsApp on your phone.", "busy");
+      pollTimer = setTimeout(pollAttempt, 2500);
+      return;
+    }
+    if (attempt.status === "connected") {
+      activeAttemptId = null;
+      stopPolling();
+      showPairingCode(null);
+      showSession({ state: "connected", paired: true });
+      return;
+    }
+    if (["failed", "cancelled", "expired"].includes(attempt.status)) {
+      activeAttemptId = null;
+      stopPolling();
+      showPairingCode(null);
+      busy = false;
+      setAuthenticated(Boolean(ownerToken));
+      setConnectionStatus("Pairing " + attempt.status, "No active pairing challenge remains. You can safely review the backend status.", "offline");
+      setNotice("Pairing " + attempt.status, "The temporary request has ended. Your encrypted auth data was not deleted.", "error");
+      return;
+    }
+    pollTimer = setTimeout(pollAttempt, 2500);
+  } catch (error) {
+    stopPolling();
+    setNotice("Could not refresh pairing status", error.message, "error");
+  }
+}
+
+async function checkBackend() {
+  if (!apiBaseUrl) {
+    backendReady = false;
+    setConnectionStatus("Private backend not configured", "The browser page is ready, but it needs the HTTPS URL of the deployed private API.", "offline");
+    setNotice("Backend URL required", "The public GitHub Pages site cannot host the WhatsApp socket. Deploy the private backend with persistent storage, then set its public HTTPS URL in config.js.", "info");
+    return;
+  }
+
+  try {
+    const url = new URL(apiBaseUrl);
+    const local = ["localhost", "127.0.0.1"].includes(url.hostname);
+    if (url.protocol !== "https:" && !local) throw new Error("The private backend URL must use HTTPS.");
+    const payload = await request("/api/v1/health", { authenticate: false });
+    backendReady = payload?.pairing?.enabled === true;
+    if (!backendReady) throw new Error("The backend is reachable, but WhatsApp pairing is not enabled.");
+    setConnectionStatus("Private backend ready", "Owner authentication is available. Unlock the portal to continue.", "online");
+    setNotice("Private backend online", "The secure pairing service is reachable. Authenticate with your owner token to begin.", "success");
+  } catch (error) {
+    backendReady = false;
+    setConnectionStatus("Private backend unavailable", error.message, "offline");
+    setNotice("Backend unavailable", error.message, "error");
+  }
+}
+
+loginForm.addEventListener("submit", async (event) => {
   event.preventDefault();
-  const digits = phoneInput.value.replace(/\D/g, "");
+  if (!backendReady) {
+    setNotice("Backend not ready", "The private cloud pairing API must be online before owner authentication.", "error");
+    return;
+  }
+  const supplied = ownerTokenInput.value.trim();
+  if (supplied.length < 32) {
+    setNotice("Check owner token", "The owner token must contain at least 32 characters.", "error");
+    ownerTokenInput.focus();
+    return;
+  }
 
-  if (digits.length < 8 || digits.length > 15) {
-    message.innerHTML = '<span class="notice-mark">!</span><p><strong>Check the phone number</strong><br>Enter a valid international number with its country code. Nothing has been sent.</p>';
+  busy = true;
+  loginButton.disabled = true;
+  ownerToken = supplied;
+  try {
+    const payload = await request("/api/v1/session");
+    setAuthenticated(true);
+    showSession(payload.session);
+    setNotice("Owner authenticated", "The token is held only in this page's memory and will be cleared when you lock or reload the page.", "success");
+  } catch (error) {
+    ownerToken = null;
+    setAuthenticated(false);
+    setNotice("Authentication failed", error.message, "error");
+    ownerTokenInput.focus();
+  } finally {
+    busy = false;
+    loginButton.disabled = false;
+    if (ownerToken && backendReady) {
+      pairButton.disabled = false;
+      phoneInput.disabled = false;
+    }
+  }
+});
+
+lockButton.addEventListener("click", () => {
+  stopPolling();
+  activeAttemptId = null;
+  ownerToken = null;
+  ownerTokenInput.value = "";
+  busy = false;
+  setAuthenticated(false);
+  showPairingCode(null);
+  sessionPanel.hidden = true;
+  setNotice("Portal locked", "Your owner token has been cleared from this page's memory.", "info");
+});
+
+pairForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (!ownerToken || !backendReady || busy) return;
+  const phoneNumber = phoneInput.value.replace(/\\D/g, "");
+  if (phoneNumber.length < 8 || phoneNumber.length > 15 || phoneNumber.startsWith("0")) {
+    setNotice("Check the phone number", "Enter 8 to 15 digits in international format, including the country code.", "error");
     phoneInput.focus();
     return;
   }
 
-  // The public Pages frontend intentionally has no pairing API connected yet.
-  // Never send, persist, or log authentication credentials from this page.
-  message.innerHTML = '<span class="notice-mark">i</span><p><strong>Pairing service is not connected</strong><br>Your number has not been sent or stored. The private MUSHII backend must be implemented and owner-authenticated before pairing can begin.</p>';
+  busy = true;
+  pairButton.disabled = true;
+  phoneInput.disabled = true;
+  setNotice("Requesting pairing code", "The private backend is contacting WhatsApp. Keep this page open.", "info");
+  try {
+    const payload = await request("/api/v1/pairing-attempts", {
+      method: "POST",
+      body: { phoneNumber }
+    });
+    activeAttemptId = payload.attempt.id;
+    showPairingCode(payload.attempt.pairingCode);
+    challengeState.textContent = "WAITING";
+    setConnectionStatus("Waiting for WhatsApp link", "Enter the temporary code in WhatsApp on your phone.", "busy");
+    setNotice("Pairing code ready", "Open WhatsApp → Linked devices → Link a device → Link with phone number instead. Enter the code shown here.", "success");
+    busy = false;
+    pollAttempt();
+  } catch (error) {
+    setNotice("Pairing could not start", error.message, "error");
+    busy = false;
+    setAuthenticated(Boolean(ownerToken));
+  }
 });
+
+cancelButton.addEventListener("click", async () => {
+  if (!activeAttemptId || !ownerToken) return;
+  cancelButton.disabled = true;
+  try {
+    await request("/api/v1/pairing-attempts/" + activeAttemptId, { method: "DELETE" });
+    activeAttemptId = null;
+    stopPolling();
+    showPairingCode(null);
+    busy = false;
+    setAuthenticated(Boolean(ownerToken));
+    setNotice("Pairing cancelled", "The socket was closed. The encrypted auth vault was preserved on the backend.", "info");
+    setConnectionStatus("Pairing cancelled", "You can start another owner-approved pairing attempt.", "offline");
+  } catch (error) {
+    setNotice("Could not cancel pairing", error.message, "error");
+  } finally {
+    cancelButton.disabled = false;
+  }
+});
+
+checkBackend();
