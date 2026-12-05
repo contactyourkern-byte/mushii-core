@@ -228,10 +228,6 @@ export function createSessionPortalServer(options) {
         sendJson(response, 401, { error: { code: "OWNER_AUTH_REQUIRED", message: "Owner authentication is required." } }, corsHeaders);
         return;
       }
-      if (!config.pairingManager) {
-        sendJson(response, 503, { error: { code: "PAIRING_NOT_READY", message: "The private pairing service is not enabled. No WhatsApp session was created." } }, corsHeaders);
-        return;
-      }
       if (!pairingLimiter.allow(clientKey)) {
         sendJson(response, 429, { error: { code: "PAIRING_RATE_LIMITED", message: "Too many pairing requests. Try again later." } }, corsHeaders);
         return;
@@ -241,6 +237,10 @@ export function createSessionPortalServer(options) {
         const body = await readJson(request);
         if (!isValidPhoneNumber(body?.phoneNumber)) {
           sendJson(response, 400, { error: { code: "INVALID_PHONE_NUMBER", message: "Use an international phone number containing 8 to 15 digits, without spaces or symbols." } }, corsHeaders);
+          return;
+        }
+        if (!config.pairingManager) {
+          sendJson(response, 503, { error: { code: "PAIRING_NOT_READY", message: "The private pairing service is not enabled. No WhatsApp session was created." } }, corsHeaders);
           return;
         }
         const attempt = await config.pairingManager.createAttempt(body.phoneNumber);
