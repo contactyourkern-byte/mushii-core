@@ -1,3 +1,11 @@
+import { EventBus } from "../core/event-bus.js";
+import { EncryptedWhatsAppAuthStore } from "../adapters/whatsapp/encrypted-auth-store.js";
+import { WhatsAppAdapter } from "../adapters/whatsapp/adapter.js";
+import {
+  createBaileysSocket,
+  initAuthCreds
+} from "../adapters/whatsapp/baileys-socket-factory.js";
+import { WhatsAppPairingManager } from "./pairing-manager.js";
 import { createSessionPortalServer } from "./server.js";
 
 function requiredEnv(name, minimumLength = 1) {
@@ -9,35 +17,59 @@ function requiredEnv(name, minimumLength = 1) {
   return value;
 }
 
-const host = process.env.MUSHII_API_HOST || "127.0.0.1";
-const port = Number(process.env.MUSHII_API_PORT || "8787");
+const host = process.env.MUSHII_API_HOST || "0.0.0.0";
+const port = Number(process.env.PORT || process.env.MUSHII_API_PORT || "8787");
 
 if (!Number.isInteger(port) || port < 1 || port > 65535) {
-  throw new TypeError("MUSHII_API_PORT must be an integer between 1 and 65535.");
+  throw new TypeError("PORT or MUSHII_API_PORT must be an integer between 1 and 65535.");
 }
+
+const authStore = new EncryptedWhatsAppAuthStore({
+  directory: process.env.WHATSAPP_AUTH_DIR || "/data/auth",
+  encryptionKey: requiredEnv("MUSHII_AUTH_ENCRYPTION_KEY")
+});
+
+const pairingManager = new WhatsAppPairingManager({
+  authStore,
+  createInitialCredentials: initAuthCreds,
+  createTransport: () => {
+    const eventBus = new EventBus();
+    const adapter = new WhatsAppAdapter({
+      socketFactory: createBaileysSocket,
+      authStore,
+      eventBus,
+      logger: {
+        warn: (message) => console.warn("[MUSHII WhatsApp] " + message),
+        error: (message) => console.error("[MUSHII WhatsApp] " + message)
+      }
+    });
+    return { adapter, eventBus };
+  }
+});
+
+await pairingManager.start();
 
 const server = createSessionPortalServer({
   ownerToken: requiredEnv("MUSHII_OWNER_TOKEN", 32),
-  portalOrigin: requiredEnv("MUSHII_PORTAL_ORIGIN")
+  portalOrigin: requiredEnv("MUSHII_PORTAL_ORIGIN"),
+  pairingManager
 });
 
 server.listen(port, host, () => {
-  // Deliberately do not log tokens, phone numbers, request bodies or auth data.
-  console.info("[MUSHII Portal] API listening on " + host + ":" + port);
-  console.info("[MUSHII Portal] Pairing remains disabled until the WhatsApp adapter is ready.");
+  console.info("[MUSHII Portal] Private API listening on " + host + ":" + port);
+  console.info("[MUSHII Portal] WhatsApp auth vault is encrypted and stored on the mounted private volume.");
+  console.info("[MUSHII Portal] No phone numbers, pairing codes, owner tokens or auth data are logged.");
 });
 
-function shutdown(signal) {
+let shuttingDown = false;
+async function shutdown(signal) {
+  if (shuttingDown) return;
+  shuttingDown = true;
   console.info("[MUSHII Portal] Shutdown requested (" + signal + ").");
-  server.close((error) => {
-    if (error) {
-      console.error("[MUSHII Portal] Shutdown failed.");
-      process.exitCode = 1;
-      return;
-    }
-    process.exitCode = 0;
-  });
+  await new Promise((resolve) => server.close(resolve));
+  await pairingManager.stop();
+  process.exitCode = 0;
 }
 
-process.once("SIGINT", () => shutdown("SIGINT"));
-process.once("SIGTERM", () => shutdown("SIGTERM"));
+process.once("SIGINT", () => void shutdown("SIGINT"));
+process.once("SIGTERM", () => void shutdown("SIGTERM"));
