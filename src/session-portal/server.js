@@ -80,7 +80,7 @@ async function readJson(request) {
 }
 
 function isValidPhoneNumber(value) {
-  return typeof value === "string" && /^[1-9]\d{7,14}$/.test(value);
+  return typeof value === "string" && /^[1-9]\\d{7,14}$/.test(value);
 }
 
 function validateOptions(options) {
@@ -92,6 +92,17 @@ function validateOptions(options) {
   }
   if (typeof options.portalOrigin !== "string" || options.portalOrigin.length === 0) {
     throw new TypeError("MUSHII_PORTAL_ORIGIN must be configured.");
+  }
+  if (options.pairingManager !== undefined && options.pairingManager !== null) {
+    const manager = options.pairingManager;
+    if (
+      typeof manager.createAttempt !== "function" ||
+      typeof manager.getAttempt !== "function" ||
+      typeof manager.cancelAttempt !== "function" ||
+      typeof manager.getSessionStatus !== "function"
+    ) {
+      throw new TypeError("pairingManager does not implement the required Session Portal contract.");
+    }
   }
 
   let origin;
@@ -109,8 +120,22 @@ function validateOptions(options) {
 
   return {
     ownerToken: options.ownerToken,
-    portalOrigin: origin.origin
+    portalOrigin: origin.origin,
+    pairingManager: options.pairingManager || null
   };
+}
+
+function sendManagerError(response, error, corsHeaders) {
+  const status = Number.isInteger(error?.status) && error.status >= 400 && error.status <= 599
+    ? error.status
+    : 502;
+  const code = typeof error?.code === "string" && /^[A-Z0-9_]{3,64}$/.test(error.code)
+    ? error.code
+    : "PAIRING_FAILED";
+  const message = typeof error?.message === "string" && error.message.length <= 240
+    ? error.message
+    : "The pairing request could not be completed.";
+  sendJson(response, status, { error: { code, message } }, corsHeaders);
 }
 
 export function createSessionPortalServer(options) {
@@ -159,20 +184,35 @@ export function createSessionPortalServer(options) {
     try {
       pathname = new URL(request.url || "/", "http://127.0.0.1").pathname;
     } catch {
-      sendJson(response, 400, { error: { code: "INVALID_URL", message: "The request URL is invalid." } }, corsHeaders);
+      sendJson(response, 400, { error: { code: "INVALID_URL", message: "The request URL is invalid." } });
       return;
     }
 
     if (request.method === "GET" && pathname === "/api/v1/health") {
+      const ready = Boolean(config.pairingManager);
+      const session = ready ? config.pairingManager.getSessionStatus() : { state: "not_ready", paired: false };
       sendJson(response, 200, {
         ok: true,
         service: "mushii-session-portal",
         pairing: {
-          enabled: false,
-          status: "not_ready",
-          reason: "whatsapp_adapter_not_ready"
+          enabled: ready,
+          status: ready ? "ready" : "not_ready",
+          session: session.state
         }
       }, corsHeaders);
+      return;
+    }
+
+    if (request.method === "GET" && pathname === "/api/v1/session") {
+      if (!isOwnerAuthorized(request, config.ownerToken)) {
+        sendJson(response, 401, { error: { code: "OWNER_AUTH_REQUIRED", message: "Owner authentication is required." } }, corsHeaders);
+        return;
+      }
+      if (!config.pairingManager) {
+        sendJson(response, 503, { error: { code: "PAIRING_NOT_READY", message: "The private pairing service is not enabled." } }, corsHeaders);
+        return;
+      }
+      sendJson(response, 200, { session: config.pairingManager.getSessionStatus() }, corsHeaders);
       return;
     }
 
@@ -181,7 +221,10 @@ export function createSessionPortalServer(options) {
         sendJson(response, 401, { error: { code: "OWNER_AUTH_REQUIRED", message: "Owner authentication is required." } }, corsHeaders);
         return;
       }
-
+      if (!config.pairingManager) {
+        sendJson(response, 503, { error: { code: "PAIRING_NOT_READY", message: "The private pairing service is not enabled. No WhatsApp session was created." } }, corsHeaders);
+        return;
+      }
       if (!pairingLimiter.allow(clientKey)) {
         sendJson(response, 429, { error: { code: "PAIRING_RATE_LIMITED", message: "Too many pairing requests. Try again later." } }, corsHeaders);
         return;
@@ -193,33 +236,50 @@ export function createSessionPortalServer(options) {
           sendJson(response, 400, { error: { code: "INVALID_PHONE_NUMBER", message: "Use an international phone number containing 8 to 15 digits, without spaces or symbols." } }, corsHeaders);
           return;
         }
-
-        // Pairing intentionally remains disabled until the WhatsApp adapter and
-        // its auth-storage lifecycle have passed dedicated security tests.
-        sendJson(response, 503, {
-          error: {
-            code: "PAIRING_NOT_READY",
-            message: "The private pairing service is not enabled yet. No WhatsApp session was created."
-          }
-        }, corsHeaders);
-        return;
+        const attempt = await config.pairingManager.createAttempt(body.phoneNumber);
+        sendJson(response, 201, { attempt }, corsHeaders);
       } catch (error) {
         if (error instanceof HttpError) {
           sendJson(response, error.status, { error: { code: error.code, message: error.message } }, corsHeaders);
-          return;
+        } else {
+          sendManagerError(response, error, corsHeaders);
         }
-        sendJson(response, 400, { error: { code: "INVALID_REQUEST", message: "The request could not be processed." } }, corsHeaders);
-        return;
       }
+      return;
     }
 
-    const attemptMatch = /^\/api\/v1\/pairing-attempts\/([a-f0-9-]{36})$/.exec(pathname);
+    const attemptMatch = /^\\/api\\/v1\\/pairing-attempts\\/([a-f0-9-]{36})$/.exec(pathname);
     if (attemptMatch && ["GET", "DELETE"].includes(request.method)) {
       if (!isOwnerAuthorized(request, config.ownerToken)) {
         sendJson(response, 401, { error: { code: "OWNER_AUTH_REQUIRED", message: "Owner authentication is required." } }, corsHeaders);
         return;
       }
-      sendJson(response, 404, { error: { code: "ATTEMPT_NOT_FOUND", message: "No active pairing attempt exists for this ID." } }, corsHeaders);
+      if (!config.pairingManager) {
+        sendJson(response, 503, { error: { code: "PAIRING_NOT_READY", message: "The private pairing service is not enabled." } }, corsHeaders);
+        return;
+      }
+
+      const attemptId = attemptMatch[1];
+      if (request.method === "GET") {
+        const attempt = config.pairingManager.getAttempt(attemptId);
+        if (!attempt) {
+          sendJson(response, 404, { error: { code: "ATTEMPT_NOT_FOUND", message: "No pairing attempt exists for this ID." } }, corsHeaders);
+          return;
+        }
+        sendJson(response, 200, { attempt }, corsHeaders);
+        return;
+      }
+
+      try {
+        const attempt = await config.pairingManager.cancelAttempt(attemptId);
+        if (!attempt) {
+          sendJson(response, 404, { error: { code: "ATTEMPT_NOT_FOUND", message: "No pairing attempt exists for this ID." } }, corsHeaders);
+          return;
+        }
+        sendJson(response, 200, { attempt }, corsHeaders);
+      } catch {
+        sendJson(response, 502, { error: { code: "CANCEL_FAILED", message: "The pairing attempt could not be cancelled." } }, corsHeaders);
+      }
       return;
     }
 
