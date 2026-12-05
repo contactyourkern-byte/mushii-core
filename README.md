@@ -41,7 +41,7 @@ npm start
 
 The `start`, `dev` and `portal` npm commands load `.env` automatically when it exists, using Node.js built-in environment-file support. Values already exported in the process environment take precedence over values in `.env`.
 
-The starter runtime does not connect to WhatsApp or perform background automation. If `WHATSAPP_ENABLED=true` is set before the WhatsApp adapter and secure auth storage are implemented, startup fails closed instead of implying a connection is active.
+The default `npm start` application remains WhatsApp-disabled. The separate `npm run portal` service is the cloud pairing backend and must be deployed with a persistent `/data` volume, HTTPS ingress and private owner/encryption secrets. Do not run the portal pairing backend in Termux.
 
 ## Session Portal
 
