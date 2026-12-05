@@ -202,6 +202,9 @@ export class WhatsAppAdapter {
         if (this.#startPromise === pending) this.#startPromise = null;
       }
 
+      // Baileys 7.0.2 documents requesting the code directly after socket
+      // creation; the socket waits for the pairing request's connection path.
+      await this.#requestPendingPairingCode();
       return await pairingResult;
     } catch (error) {
       request.reject(error);
@@ -337,10 +340,6 @@ export class WhatsAppAdapter {
     }
 
     const connectionUpdate = events["connection.update"];
-    if (connectionUpdate?.qr && this.#pairingRequest) {
-      await this.#requestPendingPairingCode();
-    }
-
     if (connectionUpdate?.connection === "open") {
       this.#hasConnectionUpdate = true;
       this.#connectionState = "open";
@@ -351,7 +350,7 @@ export class WhatsAppAdapter {
       this.#hasConnectionUpdate = true;
       this.#connectionState = "closed";
       this.#lastDisconnectCode = statusCode;
-      if (this.#pairingRequest && !this.#pairingRequest.requested) {
+      if (this.#pairingRequest) {
         this.#pairingRequest.reject(new Error("WhatsApp transport closed before a pairing code was issued."));
       }
       await this.#emit(WHATSAPP_EVENTS.CONNECTION, {
