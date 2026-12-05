@@ -126,16 +126,19 @@ function validateOptions(options) {
 }
 
 function sendManagerError(response, error, corsHeaders) {
-  const status = Number.isInteger(error?.status) && error.status >= 400 && error.status <= 599
-    ? error.status
-    : 502;
-  const code = typeof error?.code === "string" && /^[A-Z0-9_]{3,64}$/.test(error.code)
-    ? error.code
-    : "PAIRING_FAILED";
-  const message = typeof error?.message === "string" && error.message.length <= 240
-    ? error.message
-    : "The pairing request could not be completed.";
-  sendJson(response, status, { error: { code, message } }, corsHeaders);
+  const knownErrors = {
+    INVALID_PHONE_NUMBER: [400, "Use an international phone number with 8 to 15 digits."],
+    PAIRING_SERVICE_NOT_STARTED: [503, "The private pairing service is not ready."],
+    SESSION_ALREADY_CONNECTED: [409, "MUSHII is already connected to WhatsApp."],
+    PAIRING_IN_PROGRESS: [409, "A pairing attempt is already active."],
+    SESSION_ALREADY_REGISTERED: [409, "A WhatsApp session already exists. Reconnect it instead of pairing again."],
+    PAIRING_FAILED: [502, "WhatsApp could not issue a pairing code. Check the number and backend connectivity, then try again."]
+  };
+  const selected = knownErrors[error?.code] || [502, "The pairing request could not be completed."];
+  const code = Object.hasOwn(knownErrors, error?.code) ? error.code : "PAIRING_FAILED";
+  sendJson(response, selected[0], {
+    error: { code, message: selected[1] }
+  }, corsHeaders);
 }
 
 export function createSessionPortalServer(options) {
