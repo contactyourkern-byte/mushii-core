@@ -1,4 +1,4 @@
-const apiBaseUrl = String(window.MUSHII_PORTAL_CONFIG?.apiBaseUrl || "").trim().replace(/\\/$/, "");
+const apiBaseUrl = String(window.MUSHII_PORTAL_CONFIG?.apiBaseUrl || "").trim().replace(/\/$/, "");
 const loginForm = document.querySelector("#login-form");
 const ownerTokenInput = document.querySelector("#owner-token");
 const loginButton = document.querySelector("#login-button");
@@ -243,7 +243,7 @@ lockButton.addEventListener("click", () => {
 pairForm.addEventListener("submit", async (event) => {
   event.preventDefault();
   if (!ownerToken || !backendReady || busy) return;
-  const phoneNumber = phoneInput.value.replace(/\\D/g, "");
+  const phoneNumber = phoneInput.value.replace(/\D/g, "");
   if (phoneNumber.length < 8 || phoneNumber.length > 15 || phoneNumber.startsWith("0")) {
     setNotice("Check the phone number", "Enter 8 to 15 digits in international format, including the country code.", "error");
     phoneInput.focus();
