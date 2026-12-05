@@ -312,7 +312,7 @@ test("stop closes the socket without logout or auth deletion and is idempotent",
 });
 
 
-test("pair initializes a fresh encrypted auth state explicitly and requests a code only after the QR-ready update", async () => {
+test("pair initializes a fresh encrypted auth state explicitly and requests one code through the pinned Baileys socket API", async () => {
   const harness = createHarness({ authState: null });
   const pairing = harness.adapter.pair("250788123456", {
     createInitialCredentials: async () => ({
@@ -322,10 +322,6 @@ test("pair initializes a fresh encrypted auth state explicitly and requests a co
   });
 
   await harness.waitUntilReady();
-  await harness.process({
-    "connection.update": { qr: "not-logged-and-never-returned-to-callers" }
-  });
-
   assert.equal(await pairing, "MUSHII-4821");
   assert.deepEqual(harness.initializations, [{
     registered: false,
@@ -359,8 +355,6 @@ test("pair reuses a previously initialized but still-unregistered auth state", a
   });
 
   await harness.waitUntilReady();
-  await harness.process({ "connection.update": { qr: "placeholder" } });
-
   assert.equal(await pairing, "MUSHII-4821");
   assert.equal(harness.initializations.length, 0);
   assert.deepEqual(harness.pairingCalls, ["250788123456"]);
@@ -417,8 +411,6 @@ test("pairing failure from the Baileys code request is sanitized and closes the 
   });
 
   await harness.waitUntilReady();
-  await harness.process({ "connection.update": { qr: "placeholder" } });
-
   await assert.rejects(pairing, /could not issue a pairing code/);
   assert.equal(harness.counters().endCalls, 1);
   assert.equal(harness.counters().logoutCalls, 0);
