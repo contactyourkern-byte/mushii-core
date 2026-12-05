@@ -1,7 +1,7 @@
 {
   "name": "mushii-core",
   "version": "0.1.0",
-  "description": "Original modular foundation for the MUSHII personal automation assistant",
+  "description": "An original modular foundation for the MUSHII personal automation assistant",
   "type": "module",
   "private": true,
   "engines": {
@@ -12,7 +12,7 @@
     "dev": "node --watch --env-file-if-exists=.env src/index.js",
     "portal": "node --env-file-if-exists=.env src/session-portal/index.js",
     "test": "node --test",
-    "check": "node --check src/index.js && node --check src/config.js && node --check src/core/event-bus.js && node --check src/core/logger.js && node --check src/core/application.js && node --check src/adapters/whatsapp/jids.js && node --check src/adapters/whatsapp/adapter.js && node --check src/adapters/whatsapp/baileys-socket-factory.js && node --check src/session-portal/server.js && node --check src/session-portal/index.js && node --check session-portal/app.js && node --check test/env-file-loading.test.js && node --check test/whatsapp-adapter.test.js && node --check src/features/private-chat/command-parser.js && node --check src/features/private-chat/command-registry.js && node --check src/features/private-chat/command-engine.js && node --check test/private-chat-command-engine.test.js && node --check src/features/private-chat/safe-calculator.js && node --check src/features/private-chat/default-commands.js && node --check test/private-chat-default-commands.test.js"
+    "check": "node --check src/index.js && node --check src/config.js && node --check src/core/event-bus.js && node --check src/core/logger.js && node --check src/core/application.js && node --check src/adapters/whatsapp/jids.js && node --check src/adapters/whatsapp/adapter.js && node --check src/adapters/whatsapp/baileys-socket-factory.js && node --check src/session-portal/server.js && node --check src/session-portal/index.js && node --check session-portal/app.js && node --check test/env-file-loading.test.js && node --check test/whatsapp-adapter.test.js && node --check src/features/private-chat/command-parser.js && node --check src/features/private-chat/command-registry.js && node --check src/features/private-chat/command-engine.js && node --check test/private-chat-command-engine.test.js && node --check src/features/private-chat/safe-calculator.js && node --check src/features/private-chat/default-commands.js && node --check test/private-chat-default-commands.test.js && node --check src/features/life-os/reminder-time.js && node --check src/features/life-os/reminder-store.js && node --check src/features/life-os/reminder-service.js && node --check src/features/life-os/reminder-commands.js && node --check test/life-os-reminders.test.js"
   },
   "dependencies": {
     "@whiskeysockets/baileys": "7.0.2"
