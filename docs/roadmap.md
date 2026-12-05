@@ -18,6 +18,7 @@ This is a staged plan, not a claim that the features are already implemented. A 
 
 ## Milestone 1 — WhatsApp Core
 - [x] Implement and test the mock-based WhatsApp adapter (PR #3; fake-socket tests only, no live connection)
+- [x] Build the private command-to-reply pipeline with an injected sender (fake transport tests only; no live connection)
 - [ ] Build the complete pairing lifecycle before any account connection
 - [ ] Persist WhatsApp credentials and Signal keys securely
 - [ ] Receive and send private messages
