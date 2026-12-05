@@ -16,11 +16,6 @@ This is a staged plan, not a claim that the features are already implemented. A 
 - [ ] Configure GitHub Pages and verify the live portal from a browser
 - [ ] Choose and secure the private API hosting/network route
 
-## Milestone 0.5 — Feature lifecycle
-- [x] Add sequential feature startup, reverse-order shutdown and startup rollback
-- [x] Serialize concurrent application start/stop requests
-- [ ] Compose Notes, reminder delivery, reminder scheduler and private command runtime into the default application after the feature PRs are reviewed and integrated
-
 ## Milestone 1 — WhatsApp Core
 - [x] Implement and test the mock-based WhatsApp adapter (PR #3; fake-socket tests only, no live connection)
 - [ ] Build the complete pairing lifecycle before any account connection
