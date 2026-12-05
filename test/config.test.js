@@ -12,16 +12,19 @@ test("loads safe defaults", () => {
 });
 
 test("parses explicit configuration", () => {
+  const authKey = Buffer.alloc(32, 0x24).toString("base64");
   const config = loadConfig({
     PORT: "8080",
     LOG_LEVEL: "debug",
     MUSHII_TIMEZONE: "Africa/Kigali",
     WHATSAPP_ENABLED: "true",
+    MUSHII_AUTH_ENCRYPTION_KEY: authKey,
     MUSHII_OWNER_NUMBER: "250700000000"
   });
   assert.equal(config.port, 8080);
   assert.equal(config.logLevel, "debug");
   assert.equal(config.whatsappEnabled, true);
+  assert.equal(config.whatsappAuthEncryptionKey, authKey);
   assert.equal(config.ownerNumber, "250700000000");
 });
 
@@ -35,7 +38,14 @@ test("validates the WhatsApp auth encryption key as canonical base64 for exactly
   assert.equal(JSON.stringify(config).includes(key), false);
 });
 
-test("allows the auth encryption key to be omitted until pairing is explicitly enabled", () => {
+test("refuses to enable WhatsApp without a valid auth encryption key", () => {
+  assert.throws(
+    () => loadConfig({ WHATSAPP_ENABLED: "true" }),
+    /MUSHII_AUTH_ENCRYPTION_KEY is required/
+  );
+});
+
+test("allows the auth encryption key to be omitted while WhatsApp remains disabled", () => {
   const config = loadConfig({
     WHATSAPP_ENABLED: "false",
     MUSHII_AUTH_ENCRYPTION_KEY: ""
