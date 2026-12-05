@@ -63,8 +63,6 @@ See [`SECURITY.md`](SECURITY.md) and [`docs/security.md`](docs/security.md).
 
 ## Architecture and roadmap
 
-- [Private reminder delivery](docs/life-os-reminder-delivery.md)
-
 - [Architecture](docs/architecture.md)
 - [Development roadmap](docs/roadmap.md)
 - [GitHub-first development workflow](docs/development-workflow.md)
