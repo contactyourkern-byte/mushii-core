@@ -1,0 +1,15 @@
+.git
+.github
+node_modules
+data
+.env
+.env.*
+!.env.example
+*.log
+coverage
+test
+docs
+session-portal
+README.md
+CONTRIBUTING.md
+SECURITY.md
