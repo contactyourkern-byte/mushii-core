@@ -20,7 +20,7 @@ Content creation is intentionally outside the initial release scope.
 
 ## Project status
 
-The repository contains the first runtime foundation and an isolated Session Portal API scaffold. WhatsApp connectivity and pairing are **not implemented yet**. No WhatsApp session has been created.
+The repository contains the first runtime foundation, an isolated Session Portal API scaffold and an independently tested AES-256-GCM encrypted Baileys auth-store component. WhatsApp connectivity and pairing are **not implemented yet**. The auth store is not wired to application startup, and no WhatsApp session has been created.
 
 ## Requirements
 
@@ -54,7 +54,7 @@ The static frontend is not connected to the private API. A secure hosting/networ
 ## Security
 
 - Never commit `.env`, WhatsApp auth folders, session exports, API keys, tokens or personal data.
-- Treat WhatsApp authentication state as a password: keep it local or in a trusted secret store.
+- Treat WhatsApp authentication state as a password: the encrypted auth vault and its separately held 32-byte encryption key must both be protected; never commit either.
 - Use the least privilege required for each integration.
 - Automated actions must be configurable, rate-limited, logged safely and easy to disable.
 - Do not use automation to bypass privacy controls or access content a user is not authorized to access.
@@ -64,6 +64,7 @@ See [`SECURITY.md`](SECURITY.md) and [`docs/security.md`](docs/security.md).
 ## Architecture and roadmap
 
 - [Architecture](docs/architecture.md)
+- [Encrypted WhatsApp auth store](docs/whatsapp-auth-store.md)
 - [Development roadmap](docs/roadmap.md)
 - [GitHub-first development workflow](docs/development-workflow.md)
 - [Legacy MUSHII and Silva feature reference](docs/legacy-feature-reference.md)
