@@ -179,7 +179,9 @@ test("attempts every rollback even if one cleanup fails", async () => {
   });
 
   assert.equal(runtime.started, false);
+  assert.equal(runtime.faulted, true);
   assert.deepEqual(runtime.activeFeatures, []);
+  await assert.rejects(runtime.start(), /runtime is faulted/);
   assert.deepEqual(calls, [
     "start:storage",
     "start:delivery",
@@ -207,7 +209,9 @@ test("stop attempts every feature and reports all cleanup failures", async () =>
   });
 
   assert.equal(runtime.started, false);
+  assert.equal(runtime.faulted, true);
   assert.deepEqual(runtime.activeFeatures, []);
+  await assert.rejects(runtime.start(), /runtime is faulted/);
   assert.deepEqual(calls, [
     "start:delivery",
     "start:service",
