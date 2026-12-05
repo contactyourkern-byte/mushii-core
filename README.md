@@ -20,9 +20,7 @@ Content creation is intentionally outside the initial release scope.
 
 ## Project status
 
-The repository contains the first runtime foundation and an isolated Session Portal API scaffold. The mock-tested WhatsApp adapter, private command engine and persistent one-time reminder feature module are present. The reminder store and scheduler are independently tested, but the reminder commands are not yet wired to live inbound/outbound WhatsApp messages.
-
-WhatsApp connectivity and pairing are **not enabled**. No WhatsApp session has been created.
+The repository contains the first runtime foundation and an isolated Session Portal API scaffold. WhatsApp connectivity and pairing are **not implemented yet**. No WhatsApp session has been created.
 
 ## Requirements
 
@@ -53,10 +51,6 @@ The API can be started separately with `npm run portal` after configuring the pr
 
 The static frontend is not connected to the private API. A secure hosting/network path and the full WhatsApp pairing lifecycle must be implemented before pairing is enabled. Read [the Session Portal API and security notes](docs/session-portal-api.md).
 
-## Life OS reminders
-
-The first persistent one-time reminder module exposes `.remind`, `.myreminders` and `.stopremind` through a feature command factory. It persists private records under the Git-ignored `data/private/` directory and emits an internal due event for a future delivery integration. See [Private one-time reminders](docs/life-os-reminders.md) for its limits and integration status.
-
 ## Security
 
 - Never commit `.env`, WhatsApp auth folders, session exports, API keys, tokens or personal data.
@@ -73,7 +67,6 @@ See [`SECURITY.md`](SECURITY.md) and [`docs/security.md`](docs/security.md).
 - [Development roadmap](docs/roadmap.md)
 - [GitHub-first development workflow](docs/development-workflow.md)
 - [Legacy MUSHII and Silva feature reference](docs/legacy-feature-reference.md)
-- [Private one-time reminders](docs/life-os-reminders.md)
 - [Contributing](CONTRIBUTING.md)
 
 ## License
