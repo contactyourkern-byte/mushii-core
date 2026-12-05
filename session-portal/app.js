@@ -2,6 +2,7 @@ const apiBaseUrl = String(window.MUSHII_PORTAL_CONFIG?.apiBaseUrl || "").trim().
 const apiBase = apiBaseUrl ? new URL(apiBaseUrl) : null;
 const isLoopbackApi = Boolean(apiBase && ["localhost", "127.0.0.1", "[::1]"].includes(apiBase.hostname));
 const loginForm = document.querySelector("#login-form");
+const connectLocalButton = document.querySelector("#connect-local");
 const ownerTokenInput = document.querySelector("#owner-token");
 const loginButton = document.querySelector("#login-button");
 const lockButton = document.querySelector("#lock-button");
@@ -216,11 +217,22 @@ async function pollAttempt() {
   }
 }
 
-async function checkBackend() {
+async function checkBackend({ userInitiated = false } = {}) {
   if (!apiBaseUrl) {
     backendReady = false;
     setConnectionStatus("Termux backend not configured", "Start the private MUSHII API on this same Android phone.", "offline");
     setNotice("Local backend required", "Open this portal on the Android phone running Termux, then start the local MUSHII Session Portal API.", "info");
+    connectLocalButton.hidden = true;
+    return;
+  }
+
+  // Chrome requires a deliberate user gesture before a public HTTPS page
+  // may contact a loopback service on the same device.
+  if (isLoopbackApi && !userInitiated) {
+    backendReady = false;
+    setConnectionStatus("Local connection permission needed", "Connect this browser to the MUSHII API running on this phone.", "offline");
+    setNotice("Connect to this phone", "Tap the button below. Chrome may ask permission to access the local device; allow it so this portal can reach Termux.", "info");
+    connectLocalButton.hidden = false;
     return;
   }
 
@@ -233,10 +245,16 @@ async function checkBackend() {
     if (!backendReady) throw new Error("The backend is reachable, but WhatsApp pairing is not enabled.");
     setConnectionStatus("Private backend ready", "Owner authentication is available. Unlock the portal to continue.", "online");
     setNotice("Termux backend online", "The local pairing service is reachable. Authenticate with your owner token to begin.", "success");
+    connectLocalButton.hidden = true;
   } catch (error) {
     backendReady = false;
     setConnectionStatus("Private backend unavailable", error.message, "offline");
-    setNotice("Backend unavailable", error.message, "error");
+    if (isLoopbackApi) {
+      setNotice("Local access unavailable", "Allow Local network or Loopback network access for this site in Chrome's site settings, then tap Connect to this phone again. Also confirm that the Termux API is running.", "error");
+      connectLocalButton.hidden = false;
+    } else {
+      setNotice("Backend unavailable", error.message, "error");
+    }
   }
 }
 
@@ -347,6 +365,17 @@ cancelButton.addEventListener("click", async () => {
     setNotice("Could not cancel pairing", error.message, "error");
   } finally {
     cancelButton.disabled = false;
+  }
+});
+
+connectLocalButton.addEventListener("click", async () => {
+  connectLocalButton.disabled = true;
+  connectLocalButton.textContent = "Connecting…";
+  try {
+    await checkBackend({ userInitiated: true });
+  } finally {
+    connectLocalButton.disabled = false;
+    connectLocalButton.textContent = "Connect to this phone";
   }
 });
 
