@@ -38,9 +38,7 @@ This is a staged plan, not a claim that the features are already implemented. A 
 
 ## Milestone 4 — Media and Life OS
 - [ ] Supported media source adapters and bounded downloads
-- [x] Implement persistent one-time reminder storage, scheduler and command module (delivery wiring pending; no live WhatsApp commands claimed)
-- [ ] Wire Life OS commands to the private inbound/outbound message path
-- [ ] Expand Life OS with agenda, routines, tasks and timezone-aware calendar recurrence
+- [ ] Agenda, reminders, routines and timezone handling
 - [ ] Optional Gmail and Drive integrations with least privilege
 
 ## Milestone 5 — Control and infrastructure
