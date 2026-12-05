@@ -23,6 +23,7 @@ let backendReady = false;
 let activeAttemptId = null;
 let pollTimer = null;
 let busy = false;
+let sessionPaired = false;
 
 function setNotice(title, detail, kind = "info") {
   const mark = message.querySelector(".notice-mark");
@@ -57,8 +58,8 @@ function setAuthenticated(value) {
   loginButton.hidden = value;
   lockButton.hidden = !value;
   ownerTokenInput.disabled = value;
-  pairButton.disabled = !value || !backendReady || busy;
-  phoneInput.disabled = !value || !backendReady || busy;
+  pairButton.disabled = !value || !backendReady || busy || sessionPaired;
+  phoneInput.disabled = !value || !backendReady || busy || sessionPaired;
 }
 
 function apiUrl(path) {
@@ -106,6 +107,7 @@ function showPairingCode(value) {
 
 function showSession(session) {
   if (!session) return;
+  sessionPaired = Boolean(session.paired);
   if (session.state === "connected") {
     sessionPanel.hidden = false;
     sessionTitle.textContent = "WhatsApp connected";
@@ -221,10 +223,7 @@ loginForm.addEventListener("submit", async (event) => {
   } finally {
     busy = false;
     loginButton.disabled = false;
-    if (ownerToken && backendReady) {
-      pairButton.disabled = false;
-      phoneInput.disabled = false;
-    }
+    setAuthenticated(Boolean(ownerToken));
   }
 });
 
