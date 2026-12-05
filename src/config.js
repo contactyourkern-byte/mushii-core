@@ -53,14 +53,24 @@ export function loadConfig(env = process.env) {
     throw new TypeError("MUSHII_TIMEZONE must be a valid IANA timezone");
   }
 
-  return Object.freeze({
+  const config = {
     nodeEnv: env.NODE_ENV || DEFAULTS.nodeEnv,
     port: portValue,
     logLevel,
     timezone,
     whatsappEnabled: parseBoolean(env.WHATSAPP_ENABLED, DEFAULTS.whatsappEnabled),
     whatsappAuthDir: env.WHATSAPP_AUTH_DIR || DEFAULTS.whatsappAuthDir,
-    whatsappAuthEncryptionKey: parseAuthEncryptionKey(env.MUSHII_AUTH_ENCRYPTION_KEY),
     ownerNumber: env.MUSHII_OWNER_NUMBER || DEFAULTS.ownerNumber
+  };
+
+  // Non-enumerable so ordinary config logging/JSON serialization cannot
+  // accidentally reveal the auth key. Consumers must opt in explicitly.
+  Object.defineProperty(config, "whatsappAuthEncryptionKey", {
+    value: parseAuthEncryptionKey(env.MUSHII_AUTH_ENCRYPTION_KEY),
+    enumerable: false,
+    writable: false,
+    configurable: false
   });
+
+  return Object.freeze(config);
 }
