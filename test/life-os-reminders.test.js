@@ -435,7 +435,7 @@ test("reminder commands return usage and invalid-time guidance", async () => {
   const usage = await registry.resolve("remind").execute({ ...context, args: [] });
   const invalid = await registry.resolve("remind").execute({
     ...context,
-    args: ["2m", "Do something"]
+    args: ["2s", "Do something"]
   });
   const cancelUsage = await registry.resolve("stopremind").execute({
     ...context,
