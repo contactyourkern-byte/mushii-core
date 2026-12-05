@@ -40,6 +40,7 @@ export class WhatsAppPairingManager {
   #transport = null;
   #attempt = null;
   #sessionState = "unpaired";
+  #sessionPaired = false;
   #started = false;
 
   constructor({
@@ -78,12 +79,14 @@ export class WhatsAppPairingManager {
 
     const authState = await this.#authStore.load();
     if (authState?.creds?.registered !== true) {
+      this.#sessionPaired = false;
       this.#sessionState = "unpaired";
       return this.getSessionStatus();
     }
 
     const transport = this.#createTransport();
     this.#transport = transport;
+    this.#sessionPaired = true;
     this.#sessionState = "connecting";
 
     try {
@@ -91,6 +94,7 @@ export class WhatsAppPairingManager {
       this.#watchConnection(transport, null);
     } catch (error) {
       this.#transport = null;
+      this.#sessionPaired = true;
       this.#sessionState = "disconnected";
       transport.unsubscribe?.();
       await transport.adapter.stop().catch(() => {});
@@ -133,6 +137,7 @@ export class WhatsAppPairingManager {
     };
     this.#attempt = attempt;
     this.#transport = transport;
+    this.#sessionPaired = false;
     this.#sessionState = "pairing";
 
     try {
@@ -147,6 +152,7 @@ export class WhatsAppPairingManager {
     } catch {
       attempt.status = "failed";
       attempt.pairingCode = null;
+      this.#sessionPaired = false;
       this.#sessionState = "unpaired";
       await this.#disposeTransport(transport);
       if (this.#transport === transport) this.#transport = null;
@@ -162,6 +168,7 @@ export class WhatsAppPairingManager {
     ) {
       this.#attempt.status = "expired";
       this.#attempt.pairingCode = null;
+      this.#sessionPaired = false;
       this.#sessionState = "unpaired";
       const transport = this.#transport;
       this.#transport = null;
@@ -178,6 +185,7 @@ export class WhatsAppPairingManager {
 
     this.#attempt.status = "cancelled";
     this.#attempt.pairingCode = null;
+    this.#sessionPaired = false;
     this.#sessionState = "unpaired";
     const transport = this.#transport;
     this.#transport = null;
@@ -197,7 +205,7 @@ export class WhatsAppPairingManager {
 
     return {
       state: this.#sessionState,
-      paired: this.#sessionState === "connected" || this.#sessionState === "disconnected"
+      paired: this.#sessionPaired
     };
   }
 
@@ -215,6 +223,7 @@ export class WhatsAppPairingManager {
       transport.unsubscribe = eventBus.on("whatsapp.connection", (event) => {
         if (this.#transport !== transport) return;
         if (event?.state === "open") {
+          this.#sessionPaired = true;
           this.#sessionState = "connected";
           if (attempt) {
             attempt.status = "connected";
@@ -223,6 +232,7 @@ export class WhatsAppPairingManager {
         } else if (event?.state === "closed") {
           this.#sessionState = "disconnected";
           if (attempt && ACTIVE_ATTEMPT_STATES.has(attempt.status)) {
+            this.#sessionPaired = false;
             attempt.status = "failed";
             attempt.pairingCode = null;
           }
@@ -233,6 +243,7 @@ export class WhatsAppPairingManager {
     void transport.adapter.waitForConnection({ timeoutMs: this.#connectionTimeoutMs })
       .then(() => {
         if (this.#transport !== transport) return;
+        this.#sessionPaired = true;
         this.#sessionState = "connected";
         if (attempt) {
           attempt.status = "connected";
@@ -246,6 +257,7 @@ export class WhatsAppPairingManager {
           attempt.pairingCode = null;
         }
         this.#sessionState = "disconnected";
+        this.#sessionPaired = Boolean(attempt?.status === "connected" || this.#sessionPaired);
         this.#transport = null;
         await this.#disposeTransport(transport);
       });
