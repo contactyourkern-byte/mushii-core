@@ -1,0 +1,258 @@
+import { randomUUID } from "node:crypto";
+
+const ACTIVE_ATTEMPT_STATES = new Set(["requesting_code", "awaiting_link"]);
+
+function portalError(code, message, status = 409) {
+  const error = new Error(message);
+  error.code = code;
+  error.status = status;
+  return error;
+}
+
+function validPhoneNumber(value) {
+  return typeof value === "string" && /^[1-9]\\d{7,14}$/.test(value);
+}
+
+function publicAttempt(attempt) {
+  if (!attempt) return null;
+  const result = {
+    id: attempt.id,
+    status: attempt.status,
+    createdAt: attempt.createdAt,
+    expiresAt: attempt.expiresAt
+  };
+  if (
+    attempt.status === "awaiting_link" &&
+    attempt.pairingCode &&
+    Date.now() < attempt.expiresAt
+  ) {
+    result.pairingCode = attempt.pairingCode;
+  }
+  return result;
+}
+
+export class WhatsAppPairingManager {
+  #authStore;
+  #createTransport;
+  #createInitialCredentials;
+  #pairingCodeTimeoutMs;
+  #connectionTimeoutMs;
+  #transport = null;
+  #attempt = null;
+  #sessionState = "unpaired";
+  #started = false;
+
+  constructor({
+    authStore,
+    createTransport,
+    createInitialCredentials,
+    pairingCodeTimeoutMs = 90_000,
+    connectionTimeoutMs = 180_000
+  } = {}) {
+    if (!authStore || typeof authStore.load !== "function") {
+      throw new TypeError("authStore must implement load().");
+    }
+    if (typeof createTransport !== "function") {
+      throw new TypeError("createTransport must be a function.");
+    }
+    if (typeof createInitialCredentials !== "function") {
+      throw new TypeError("createInitialCredentials must be a function.");
+    }
+    if (!Number.isInteger(pairingCodeTimeoutMs) || pairingCodeTimeoutMs < 10_000 || pairingCodeTimeoutMs > 180_000) {
+      throw new RangeError("pairingCodeTimeoutMs must be between 10000 and 180000.");
+    }
+    if (!Number.isInteger(connectionTimeoutMs) || connectionTimeoutMs < 10_000 || connectionTimeoutMs > 600_000) {
+      throw new RangeError("connectionTimeoutMs must be between 10000 and 600000.");
+    }
+
+    this.#authStore = authStore;
+    this.#createTransport = createTransport;
+    this.#createInitialCredentials = createInitialCredentials;
+    this.#pairingCodeTimeoutMs = pairingCodeTimeoutMs;
+    this.#connectionTimeoutMs = connectionTimeoutMs;
+  }
+
+  async start() {
+    if (this.#started) return this.getSessionStatus();
+    this.#started = true;
+
+    const authState = await this.#authStore.load();
+    if (authState?.creds?.registered !== true) {
+      this.#sessionState = "unpaired";
+      return this.getSessionStatus();
+    }
+
+    const transport = this.#createTransport();
+    this.#transport = transport;
+    this.#sessionState = "connecting";
+
+    try {
+      await transport.adapter.start();
+      this.#watchConnection(transport, null);
+    } catch (error) {
+      this.#transport = null;
+      this.#sessionState = "disconnected";
+      transport.unsubscribe?.();
+      await transport.adapter.stop().catch(() => {});
+      throw error;
+    }
+
+    return this.getSessionStatus();
+  }
+
+  async createAttempt(phoneNumber) {
+    if (!validPhoneNumber(phoneNumber)) {
+      throw portalError("INVALID_PHONE_NUMBER", "Use an international phone number with 8 to 15 digits.", 400);
+    }
+    if (!this.#started) {
+      throw portalError("PAIRING_SERVICE_NOT_STARTED", "The private pairing service is not ready.", 503);
+    }
+    if (this.#transport && this.#sessionState === "connected") {
+      throw portalError("SESSION_ALREADY_CONNECTED", "MUSHII is already connected to WhatsApp.", 409);
+    }
+    if (this.#attempt && ACTIVE_ATTEMPT_STATES.has(this.#attempt.status)) {
+      throw portalError("PAIRING_IN_PROGRESS", "A pairing attempt is already active.", 409);
+    }
+    if (this.#transport) {
+      await this.#disposeTransport(this.#transport);
+      this.#transport = null;
+    }
+
+    const stored = await this.#authStore.load();
+    if (stored?.creds?.registered === true) {
+      throw portalError("SESSION_ALREADY_REGISTERED", "A WhatsApp session already exists. Reconnect it instead of pairing again.", 409);
+    }
+
+    const transport = this.#createTransport();
+    const attempt = {
+      id: randomUUID(),
+      status: "requesting_code",
+      createdAt: new Date().toISOString(),
+      expiresAt: Date.now() + this.#connectionTimeoutMs,
+      pairingCode: null
+    };
+    this.#attempt = attempt;
+    this.#transport = transport;
+    this.#sessionState = "pairing";
+
+    try {
+      const pairingCode = await transport.adapter.pair(phoneNumber, {
+        createInitialCredentials: this.#createInitialCredentials,
+        timeoutMs: this.#pairingCodeTimeoutMs
+      });
+      attempt.status = "awaiting_link";
+      attempt.pairingCode = pairingCode;
+      this.#watchConnection(transport, attempt);
+      return publicAttempt(attempt);
+    } catch {
+      attempt.status = "failed";
+      attempt.pairingCode = null;
+      this.#sessionState = "unpaired";
+      await this.#disposeTransport(transport);
+      if (this.#transport === transport) this.#transport = null;
+      throw portalError("PAIRING_FAILED", "WhatsApp could not issue a pairing code. Check the number and backend connectivity, then try again.", 502);
+    }
+  }
+
+  getAttempt(attemptId) {
+    if (!this.#attempt || this.#attempt.id !== attemptId) return null;
+    if (
+      this.#attempt.status === "awaiting_link" &&
+      Date.now() >= this.#attempt.expiresAt
+    ) {
+      this.#attempt.status = "expired";
+      this.#attempt.pairingCode = null;
+      this.#sessionState = "unpaired";
+      const transport = this.#transport;
+      this.#transport = null;
+      if (transport) void this.#disposeTransport(transport);
+    }
+    return publicAttempt(this.#attempt);
+  }
+
+  async cancelAttempt(attemptId) {
+    if (!this.#attempt || this.#attempt.id !== attemptId) return null;
+    if (!ACTIVE_ATTEMPT_STATES.has(this.#attempt.status)) {
+      return publicAttempt(this.#attempt);
+    }
+
+    this.#attempt.status = "cancelled";
+    this.#attempt.pairingCode = null;
+    this.#sessionState = "unpaired";
+    const transport = this.#transport;
+    this.#transport = null;
+    if (transport) await this.#disposeTransport(transport);
+    return publicAttempt(this.#attempt);
+  }
+
+  getSessionStatus() {
+    if (this.#transport?.adapter?.connectionState === "open") {
+      this.#sessionState = "connected";
+    } else if (
+      this.#transport?.adapter?.connectionState === "closed" &&
+      this.#sessionState === "connected"
+    ) {
+      this.#sessionState = "disconnected";
+    }
+
+    return {
+      state: this.#sessionState,
+      paired: this.#sessionState === "connected" || this.#sessionState === "disconnected"
+    };
+  }
+
+  async stop() {
+    const transport = this.#transport;
+    this.#transport = null;
+    if (transport) await this.#disposeTransport(transport);
+    this.#started = false;
+    if (this.#sessionState !== "connected") this.#sessionState = "unpaired";
+  }
+
+  #watchConnection(transport, attempt) {
+    const eventBus = transport.eventBus;
+    if (eventBus && typeof eventBus.on === "function") {
+      transport.unsubscribe = eventBus.on("whatsapp.connection", (event) => {
+        if (this.#transport !== transport) return;
+        if (event?.state === "open") {
+          this.#sessionState = "connected";
+          if (attempt) {
+            attempt.status = "connected";
+            attempt.pairingCode = null;
+          }
+        } else if (event?.state === "closed") {
+          this.#sessionState = "disconnected";
+          if (attempt && ACTIVE_ATTEMPT_STATES.has(attempt.status)) {
+            attempt.status = "failed";
+            attempt.pairingCode = null;
+          }
+        }
+      });
+    }
+
+    void transport.adapter.waitForConnection({ timeoutMs: this.#connectionTimeoutMs })
+      .then(() => {
+        if (this.#transport !== transport) return;
+        this.#sessionState = "connected";
+        if (attempt) {
+          attempt.status = "connected";
+          attempt.pairingCode = null;
+        }
+      })
+      .catch(async () => {
+        if (this.#transport !== transport) return;
+        if (attempt && ACTIVE_ATTEMPT_STATES.has(attempt.status)) {
+          attempt.status = "failed";
+          attempt.pairingCode = null;
+        }
+        this.#sessionState = "disconnected";
+        this.#transport = null;
+        await this.#disposeTransport(transport);
+      });
+  }
+
+  async #disposeTransport(transport) {
+    transport.unsubscribe?.();
+    await transport.adapter.stop().catch(() => {});
+  }
+}
