@@ -20,7 +20,7 @@ Content creation is intentionally outside the initial release scope.
 
 ## Project status
 
-The repository contains the first runtime foundation and an isolated Session Portal API scaffold. WhatsApp connectivity and pairing are **not implemented yet**. No WhatsApp session has been created.
+The repository includes a mock-tested WhatsApp adapter, an encrypted local auth-store component, private Life OS and command modules, and an isolated Session Portal API scaffold. These modules are being integrated in stages. WhatsApp pairing and live connectivity are **not enabled yet**. No production WhatsApp session has been created.
 
 ## Requirements
 
@@ -41,7 +41,7 @@ npm start
 
 The `start`, `dev` and `portal` npm commands load `.env` automatically when it exists, using Node.js built-in environment-file support. Values already exported in the process environment take precedence over values in `.env`.
 
-The starter runtime does not connect to WhatsApp or perform background automation. If `WHATSAPP_ENABLED=true` is set before the WhatsApp adapter and secure auth storage are implemented, startup fails closed instead of implying a connection is active.
+The default runtime does not connect to WhatsApp or start background automation. `WHATSAPP_ENABLED=false` remains the default. Enabling WhatsApp requires a valid `MUSHII_AUTH_ENCRYPTION_KEY`, but the application still fails closed until the secure pairing lifecycle is implemented and explicitly enabled.
 
 ## Session Portal
 
@@ -49,12 +49,12 @@ The public owner-facing frontend preview lives in [`session-portal/`](session-po
 
 The API can be started separately with `npm run portal` after configuring the private `.env` values. It binds to localhost by default, requires a strong owner token, checks the exact portal Origin and reports pairing as disabled. It does not generate fake codes or store WhatsApp credentials.
 
-The static frontend is not connected to the private API. A secure hosting/network path and the full WhatsApp pairing lifecycle must be implemented before pairing is enabled. Read [the Session Portal API and security notes](docs/session-portal-api.md).
+The static frontend is not connected to the private API. A secure hosting/network path and the full WhatsApp pairing lifecycle must be implemented before pairing is enabled. The GitHub Pages workflow includes a post-deployment smoke test, but the live URL must still be verified. Read [the Session Portal API and security notes](docs/session-portal-api.md).
 
 ## Security
 
 - Never commit `.env`, WhatsApp auth folders, session exports, API keys, tokens or personal data.
-- Treat WhatsApp authentication state as a password: keep it local or in a trusted secret store.
+- Treat WhatsApp authentication state as a password: keep the encrypted vault and its separately stored 32-byte encryption key private.
 - Use the least privilege required for each integration.
 - Automated actions must be configurable, rate-limited, logged safely and easy to disable.
 - Do not use automation to bypass privacy controls or access content a user is not authorized to access.
@@ -65,6 +65,14 @@ See [`SECURITY.md`](SECURITY.md) and [`docs/security.md`](docs/security.md).
 
 - [Architecture](docs/architecture.md)
 - [Development roadmap](docs/roadmap.md)
+- [Managed feature lifecycle](docs/feature-lifecycle.md)
+- [Persistent private reminders](docs/life-os-reminders.md)
+- [Private Life OS notes](docs/life-os-notes.md)
+- [Private command runtime](docs/private-command-runtime.md)
+- [Private reminder delivery](docs/life-os-reminder-delivery.md)
+- [Encrypted WhatsApp auth store](docs/whatsapp-auth-store.md)
+- [WhatsApp auth key management](docs/whatsapp-auth-key-management.md)
+- [Session Portal API](docs/session-portal-api.md)
 - [GitHub-first development workflow](docs/development-workflow.md)
 - [Legacy MUSHII and Silva feature reference](docs/legacy-feature-reference.md)
 - [Contributing](CONTRIBUTING.md)
