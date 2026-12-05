@@ -1,6 +1,6 @@
 # MUSHII roadmap
 
-This is a staged plan, not a claim that the features are already live. A checked item means the implementation or tests exist; cloud deployment and real-device validation are tracked separately.
+This is a staged plan, not a claim that the features are already live. A checked item means the implementation or tests exist; Termux hosting and real-device validation are tracked separately.
 
 ## Milestone 0 — Foundation
 - [x] New independent repository
@@ -11,23 +11,23 @@ This is a staged plan, not a claim that the features are already live. A checked
 - [x] Define the private pairing backend security contract
 - [x] Add the owner-authenticated Session Portal API
 - [x] Add encrypted WhatsApp auth persistence
-- [x] Add a cloud container and persistent-volume deployment path
-- [x] Add browser owner authentication, pairing challenge UI and status polling
-- [ ] Merge and verify the browser pairing implementation (PR #19)
-- [ ] Deploy the private API with HTTPS and persistent storage
-- [ ] Configure the API URL in the GitHub Pages frontend
-- [ ] Verify the deployed portal from a browser
+- [x] Add a browser owner-authentication and pairing challenge UI
+- [x] Merge and verify the browser pairing implementation (PR #19)
+- [ ] Configure the Session Portal to call the Termux loopback API
+- [ ] Verify local API access from the Android browser
+- [ ] Run the encrypted pairing backend on Termux with private environment variables
+- [ ] Verify pairing and encrypted-auth restore on the owner's device
 
 ## Milestone 1 — WhatsApp Core
 - [x] Implement the Baileys adapter and mock-based transport tests
-- [x] Implement the cloud pairing manager and auth-vault lifecycle tests
-- [ ] Pair the owner's WhatsApp from the browser portal
-- [ ] Verify reconnect and encrypted-vault restore on cloud restart
+- [x] Implement the Session Portal pairing manager and auth-vault lifecycle tests
+- [ ] Pair the owner's WhatsApp from the browser portal while the API runs in Termux
+- [ ] Verify reconnect and encrypted-vault restore after a Termux process restart
 - [ ] Receive and send private messages
 - [ ] Test on a dedicated account before enabling automations
 
 ## Milestone 2 — Status
-- [ ] Receive Status events in the live cloud service
+- [ ] Receive Status events in the live Termux service
 - [ ] Configurable automatic viewing
 - [ ] Explicit reaction rules, cooldowns and opt-outs
 - [ ] Status media handling where supported and permitted
