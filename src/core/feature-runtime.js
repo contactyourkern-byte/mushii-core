@@ -2,6 +2,7 @@ export class FeatureRuntime {
   #features;
   #active = [];
   #queue = Promise.resolve();
+  #faulted = false;
 
   constructor(features = []) {
     if (!Array.isArray(features)) {
@@ -39,6 +40,10 @@ export class FeatureRuntime {
     return Object.freeze(this.#active.map((feature) => feature.name));
   }
 
+  get faulted() {
+    return this.#faulted;
+  }
+
   start() {
     return this.#enqueue(() => this.#start());
   }
@@ -48,6 +53,9 @@ export class FeatureRuntime {
   }
 
   async #start() {
+    if (this.#faulted) {
+      throw new Error("Feature runtime is faulted after an incomplete cleanup; restart the process before starting it again.");
+    }
     if (this.started || this.#active.length > 0) return;
 
     try {
@@ -60,6 +68,7 @@ export class FeatureRuntime {
     } catch (startError) {
       const cleanupErrors = await this.#stopActive();
       if (cleanupErrors.length > 0) {
+        this.#faulted = true;
         throw new AggregateError(
           [startError, ...cleanupErrors],
           "Feature startup failed and one or more rollback operations also failed."
@@ -72,9 +81,10 @@ export class FeatureRuntime {
   async #stop() {
     const cleanupErrors = await this.#stopActive();
     if (cleanupErrors.length > 0) {
+      this.#faulted = true;
       throw new AggregateError(
         cleanupErrors,
-        "One or more features failed to stop cleanly."
+        "One or more features failed to stop cleanly; the runtime cannot safely restart."
       );
     }
   }
