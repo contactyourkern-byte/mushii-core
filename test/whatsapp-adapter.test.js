@@ -139,7 +139,7 @@ test("start refuses missing auth state without creating credentials or opening a
 
   await assert.rejects(
     harness.adapter.start(),
-    /Existing WhatsApp auth state is unavailable/
+    /registered WhatsApp auth state is unavailable/
   );
 
   assert.deepEqual(harness.counters(), {
