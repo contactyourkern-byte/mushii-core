@@ -10,7 +10,7 @@ function portalError(code, message, status = 409) {
 }
 
 function validPhoneNumber(value) {
-  return typeof value === "string" && /^[1-9]\\d{7,14}$/.test(value);
+  return typeof value === "string" && /^[1-9]\d{7,14}$/.test(value);
 }
 
 function publicAttempt(attempt) {
