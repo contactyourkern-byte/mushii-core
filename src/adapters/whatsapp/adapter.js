@@ -70,11 +70,25 @@ function readDisconnectCode(update) {
   return safeNumber(update?.lastDisconnect?.error?.output?.statusCode);
 }
 
+function validPhoneNumber(value) {
+  return typeof value === "string" && /^\d{8,15}$/.test(value);
+}
+
+function validAuthState(value) {
+  return value !== null && typeof value === "object" &&
+    value.creds && typeof value.creds === "object" &&
+    value.keys && typeof value.keys === "object";
+}
+
 export class WhatsAppAdapter {
   #socket = null;
   #authState = null;
   #startPromise = null;
   #stopPromise = null;
+  #pairingRequest = null;
+  #connectionState = "idle";
+  #hasConnectionUpdate = false;
+  #lastDisconnectCode = null;
 
   constructor({ socketFactory, authStore, eventBus, logger = null }) {
     if (typeof socketFactory !== "function") {
@@ -84,14 +98,19 @@ export class WhatsAppAdapter {
         typeof authStore.saveCredentials !== "function") {
       throw new TypeError("authStore must implement load and saveCredentials");
     }
-    if (!eventBus || typeof eventBus.emit !== "function") {
-      throw new TypeError("eventBus must implement emit");
+    if (!eventBus || typeof eventBus.emit !== "function" ||
+        typeof eventBus.on !== "function") {
+      throw new TypeError("eventBus must implement on and emit");
     }
 
     this.socketFactory = socketFactory;
     this.authStore = authStore;
     this.eventBus = eventBus;
     this.logger = logger;
+  }
+
+  get connectionState() {
+    return this.#connectionState;
   }
 
   async start() {
@@ -112,13 +131,140 @@ export class WhatsAppAdapter {
     }
   }
 
-  async #open() {
-    const authState = await this.authStore.load();
-    if (!authState || typeof authState !== "object" ||
-        !authState.creds || !authState.keys) {
-      throw new Error("Existing WhatsApp auth state is unavailable; connection refused.");
+  // Starts a first-time, owner-initiated pairing flow. The caller supplies
+  // Baileys initAuthCreds so the adapter remains testable without live auth.
+  async pair(phoneNumber, {
+    createInitialCredentials,
+    timeoutMs = 60_000
+  } = {}) {
+    if (!validPhoneNumber(phoneNumber)) {
+      throw new TypeError("Pairing phone number must contain 8 to 15 digits, including country code, without a plus sign or spaces.");
+    }
+    if (typeof createInitialCredentials !== "function") {
+      throw new TypeError("createInitialCredentials must be provided for explicit first-time pairing.");
+    }
+    if (typeof this.authStore.initialize !== "function") {
+      throw new TypeError("authStore must implement explicit initialize() before pairing.");
+    }
+    if (!Number.isInteger(timeoutMs) || timeoutMs < 10_000 || timeoutMs > 180_000) {
+      throw new RangeError("Pairing timeout must be between 10000 and 180000 milliseconds.");
+    }
+    if (this.#socket || this.#startPromise || this.#pairingRequest) {
+      throw new Error("WhatsApp transport is already starting or running.");
     }
 
+    let authState = await this.authStore.load();
+    if (authState?.creds?.registered === true) {
+      throw new Error("WhatsApp is already paired. Use start() to reconnect instead of requesting a new pairing code.");
+    }
+    if (!authState) {
+      const credentials = await createInitialCredentials();
+      if (!credentials || typeof credentials !== "object" || Array.isArray(credentials)) {
+        throw new TypeError("Initial WhatsApp credentials factory returned an invalid value.");
+      }
+      authState = await this.authStore.initialize(credentials);
+    }
+    if (!validAuthState(authState) || authState.creds.registered !== false) {
+      throw new Error("A valid unregistered WhatsApp auth state is required for pairing.");
+    }
+
+    let resolveCode;
+    let rejectCode;
+    const codePromise = new Promise((resolve, reject) => {
+      resolveCode = resolve;
+      rejectCode = reject;
+    });
+    let timer;
+    const timeoutPromise = new Promise((_, reject) => {
+      timer = setTimeout(() => {
+        reject(new Error("WhatsApp pairing code was not received before the timeout. No code was generated."));
+      }, timeoutMs);
+    });
+
+    const request = {
+      phoneNumber,
+      requested: false,
+      resolve: resolveCode,
+      reject: rejectCode
+    };
+    this.#pairingRequest = request;
+
+    // Attach the rejection path before opening the socket; Baileys can emit
+    // connection updates as soon as its event processor is attached.
+    const pairingResult = Promise.race([codePromise, timeoutPromise]);
+
+    try {
+      const pending = this.#openAuthState(authState);
+      this.#startPromise = pending;
+      try {
+        await pending;
+      } finally {
+        if (this.#startPromise === pending) this.#startPromise = null;
+      }
+
+      return await pairingResult;
+    } catch (error) {
+      request.reject(error);
+      await this.stop();
+      throw error;
+    } finally {
+      clearTimeout(timer);
+      if (this.#pairingRequest === request) this.#pairingRequest = null;
+    }
+  }
+
+  async waitForConnection({ timeoutMs = 180_000 } = {}) {
+    if (!Number.isInteger(timeoutMs) || timeoutMs < 1_000 || timeoutMs > 600_000) {
+      throw new RangeError("Connection timeout must be between 1000 and 600000 milliseconds.");
+    }
+    if (this.#connectionState === "open") return true;
+    if (!this.#socket) {
+      throw new Error("WhatsApp transport is not started.");
+    }
+    if (this.#hasConnectionUpdate && this.#connectionState === "closed") {
+      throw new Error("WhatsApp transport closed before a connection was established.");
+    }
+
+    return new Promise((resolve, reject) => {
+      let settled = false;
+      const finish = (error, value) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        unsubscribe();
+        if (error) reject(error);
+        else resolve(value);
+      };
+
+      const unsubscribe = this.eventBus.on(WHATSAPP_EVENTS.CONNECTION, (event) => {
+        if (event?.state === "open") {
+          finish(null, true);
+        } else if (event?.state === "closed") {
+          finish(new Error("WhatsApp transport closed before a connection was established."));
+        }
+      });
+      const timer = setTimeout(() => {
+        finish(new Error("WhatsApp connection was not established before the timeout."));
+      }, timeoutMs);
+
+      // Re-check after subscribing so an open event cannot be missed between
+      // the first state check and listener registration.
+      if (this.#connectionState === "open") finish(null, true);
+      else if (this.#hasConnectionUpdate && this.#connectionState === "closed") {
+        finish(new Error("WhatsApp transport closed before a connection was established."));
+      }
+    });
+  }
+
+  async #open() {
+    const authState = await this.authStore.load();
+    if (!validAuthState(authState) || authState.creds.registered !== true) {
+      throw new Error("A registered WhatsApp auth state is unavailable; connection refused.");
+    }
+    return this.#openAuthState(authState);
+  }
+
+  async #openAuthState(authState) {
     const socket = await this.socketFactory({
       auth: {
         creds: authState.creds,
@@ -138,18 +284,41 @@ export class WhatsAppAdapter {
 
     this.#socket = socket;
     this.#authState = authState;
+    this.#connectionState = "connecting";
+    this.#hasConnectionUpdate = false;
+    this.#lastDisconnectCode = null;
 
     try {
       socket.ev.process(async (events) => this.#processEvents(events));
     } catch {
       this.#socket = null;
       this.#authState = null;
+      this.#connectionState = "closed";
       try {
         await socket.end();
       } catch {
         this.logger?.warn?.("WhatsApp socket cleanup failed.");
       }
       throw new Error("Could not attach WhatsApp event processing.");
+    }
+  }
+
+  async #requestPendingPairingCode() {
+    const request = this.#pairingRequest;
+    if (!request || request.requested) return;
+    request.requested = true;
+
+    try {
+      if (!this.#socket || typeof this.#socket.requestPairingCode !== "function") {
+        throw new Error("Pairing-code API is unavailable.");
+      }
+      const code = await this.#socket.requestPairingCode(request.phoneNumber);
+      if (typeof code !== "string" || code.trim() === "" || code.length > 32) {
+        throw new Error("Pairing-code response was invalid.");
+      }
+      request.resolve(code);
+    } catch {
+      request.reject(new Error("WhatsApp could not issue a pairing code. Check the phone number and connection, then retry."));
     }
   }
 
@@ -168,14 +337,29 @@ export class WhatsAppAdapter {
     }
 
     const connectionUpdate = events["connection.update"];
+    if (connectionUpdate?.qr && this.#pairingRequest) {
+      await this.#requestPendingPairingCode();
+    }
+
     if (connectionUpdate?.connection === "open") {
+      this.#hasConnectionUpdate = true;
+      this.#connectionState = "open";
+      this.#lastDisconnectCode = null;
       await this.#emit(WHATSAPP_EVENTS.CONNECTION, { state: "open" });
     } else if (connectionUpdate?.connection === "close") {
       const statusCode = readDisconnectCode(connectionUpdate);
+      this.#hasConnectionUpdate = true;
+      this.#connectionState = "closed";
+      this.#lastDisconnectCode = statusCode;
+      if (this.#pairingRequest && !this.#pairingRequest.requested) {
+        this.#pairingRequest.reject(new Error("WhatsApp transport closed before a pairing code was issued."));
+      }
       await this.#emit(WHATSAPP_EVENTS.CONNECTION, {
         state: "closed",
         ...(statusCode === null ? {} : { statusCode })
       });
+    } else if (connectionUpdate) {
+      this.#connectionState = "connecting";
     }
 
     const upsert = events["messages.upsert"];
@@ -233,15 +417,20 @@ export class WhatsAppAdapter {
         try {
           await this.#startPromise;
         } catch {
-          return;
+          // A failed open has already performed its own socket cleanup.
         }
       }
+
+      const request = this.#pairingRequest;
+      this.#pairingRequest = null;
+      request?.reject(new Error("WhatsApp pairing was cancelled."));
 
       const socket = this.#socket;
       if (!socket) return;
 
       this.#socket = null;
       this.#authState = null;
+      this.#connectionState = "closed";
 
       try {
         await socket.end();
