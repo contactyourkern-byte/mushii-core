@@ -47,13 +47,16 @@ const pairingManager = new WhatsAppPairingManager({
   }
 });
 
-await pairingManager.start();
-
+// Validate public origin and owner authentication before opening a WhatsApp socket.
+const ownerToken = requiredEnv("MUSHII_OWNER_TOKEN", 32);
+const portalOrigin = requiredEnv("MUSHII_PORTAL_ORIGIN");
 const server = createSessionPortalServer({
-  ownerToken: requiredEnv("MUSHII_OWNER_TOKEN", 32),
-  portalOrigin: requiredEnv("MUSHII_PORTAL_ORIGIN"),
+  ownerToken,
+  portalOrigin,
   pairingManager
 });
+
+await pairingManager.start();
 
 server.listen(port, host, () => {
   console.info("[MUSHII Portal] Private API listening on " + host + ":" + port);
