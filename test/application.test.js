@@ -155,10 +155,16 @@ test("concurrent application starts are serialized and only start features once"
   console.log = () => {};
   const calls = [];
   const gate = deferred();
+  const entered = deferred();
 
   const app = new MushiiApplication(loadConfig({}), {
     featureFactory: () => [
-      makeFeature("commands", calls, { start: () => gate.promise })
+      makeFeature("commands", calls, {
+        start: () => {
+          entered.resolve();
+          return gate.promise;
+        }
+      })
     ]
   });
 
@@ -166,7 +172,7 @@ test("concurrent application starts are serialized and only start features once"
     const first = app.start();
     const second = app.start();
 
-    await Promise.resolve();
+    await entered.promise;
     assert.deepEqual(calls, ["start:commands"]);
 
     gate.resolve();
@@ -185,10 +191,16 @@ test("stop waits for application startup and then stops the active features", as
   console.log = () => {};
   const calls = [];
   const gate = deferred();
+  const entered = deferred();
 
   const app = new MushiiApplication(loadConfig({}), {
     featureFactory: () => [
-      makeFeature("reminders", calls, { start: () => gate.promise })
+      makeFeature("reminders", calls, {
+        start: () => {
+          entered.resolve();
+          return gate.promise;
+        }
+      })
     ]
   });
 
@@ -196,7 +208,7 @@ test("stop waits for application startup and then stops the active features", as
     const starting = app.start();
     const stopping = app.stop();
 
-    await Promise.resolve();
+    await entered.promise;
     assert.deepEqual(calls, ["start:reminders"]);
 
     gate.resolve();
