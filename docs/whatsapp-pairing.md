@@ -60,7 +60,7 @@ Press `Ctrl+C` to close the socket cleanly. This does not call WhatsApp logout a
 - Existing registered credentials cannot be overwritten by the pairing flow.
 - An existing unregistered auth state is reused rather than replaced.
 - Pairing is only accepted for a direct phone number in digits-only international format.
-- A new pairing code is requested only after Baileys emits its connection update with the QR-ready pairing state.
+- The pairing code is requested through the pinned Baileys 7.0.2 socket API immediately after the socket is created; the phone number is validated before the socket is opened.
 - The socket persists credential updates and Signal keys through the encrypted auth store.
 - A pairing code or connection failure is reported without printing raw auth data.
 - There is no automatic reconnect loop yet. If the socket closes, inspect the safe terminal error and restart the command after correcting the cause.
