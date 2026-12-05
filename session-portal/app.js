@@ -97,9 +97,9 @@ async function request(path, { method = "GET", body = undefined, authenticate = 
   return payload;
 }
 
-function showPairingCode(value) {
-  pairingCode.textContent = value || "•••• ••••";
-  challengePanel.hidden = !value;
+function showPairingCode(value, visible = Boolean(value)) {
+  pairingCode.textContent = value || "REQUESTING";
+  challengePanel.hidden = !visible;
   if (value) {
     challengeState.textContent = "WAITING";
   }
@@ -147,7 +147,7 @@ async function pollAttempt() {
     const payload = await request("/api/v1/pairing-attempts/" + activeAttemptId);
     const attempt = payload.attempt;
     if (attempt.status === "awaiting_link") {
-      showPairingCode(attempt.pairingCode);
+      showPairingCode(attempt.pairingCode, true);
       challengeState.textContent = "WAITING";
       setConnectionStatus("Waiting for WhatsApp link", "Enter the temporary code in WhatsApp on your phone.", "busy");
       pollTimer = setTimeout(pollAttempt, 2500);
@@ -224,7 +224,7 @@ loginForm.addEventListener("submit", async (event) => {
     if (payload.activeAttempt) {
       activeAttemptId = payload.activeAttempt.id;
       setAuthenticated(true);
-      showPairingCode(payload.activeAttempt.pairingCode || null);
+      showPairingCode(payload.activeAttempt.pairingCode || null, true);
       challengeState.textContent = payload.activeAttempt.status === "awaiting_link" ? "WAITING" : "STARTING";
       setConnectionStatus("Restored active pairing request", "The private backend still owns this pairing request.", "busy");
       setNotice("Pairing request restored", "The active request was recovered from the private backend. Keep this page open while WhatsApp is linked.", "success");
