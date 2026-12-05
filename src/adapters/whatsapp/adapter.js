@@ -70,6 +70,40 @@ function readDisconnectCode(update) {
   return safeNumber(update?.lastDisconnect?.error?.output?.statusCode);
 }
 
+function safePairingErrorSummary(error, phoneNumber) {
+  const parts = [];
+  const name = typeof error?.name === "string" &&
+    /^[A-Za-z][A-Za-z0-9_]{0,39}$/.test(error.name)
+    ? error.name
+    : null;
+  const code = typeof error?.code === "string" &&
+    /^[A-Za-z0-9_.:-]{1,48}$/.test(error.code)
+    ? error.code
+    : null;
+  const statusCode = safeNumber(error?.output?.statusCode ?? error?.statusCode);
+
+  if (name) parts.push("name=" + name);
+  if (code) parts.push("code=" + code);
+  if (statusCode !== null && Number.isInteger(statusCode)) {
+    parts.push("status=" + statusCode);
+  }
+
+  if (typeof error?.message === "string" && error.message.length > 0) {
+    const message = error.message
+      .replaceAll(phoneNumber, "[redacted-phone]")
+      .replace(/\\b[\\w.+-]+@(s\\.whatsapp\\.net|lid|g\\.us|newsletter)\\b/gi, "[redacted-jid]")
+      .replace(/\\b\\d{8,15}\\b/g, "[redacted-number]")
+      .replace(/\\b[A-Za-z0-9_-]{24,}\\b/g, "[redacted-value]")
+      .replace(/\\b(token|secret|key|password|authorization)\\s*[:=]\\s*\\S+/gi, "$1=[redacted]")
+      .replace(/[\\r\\n\\t]+/g, " ")
+      .slice(0, 160);
+    if (message) parts.push("message=" + message);
+  }
+
+  return parts.join("; ") || "no safe error details available";
+}
+
+
 function validPhoneNumber(value) {
   return typeof value === "string" && /^\d{8,15}$/.test(value);
 }
@@ -318,7 +352,11 @@ export class WhatsAppAdapter {
         throw new Error("Pairing-code response was invalid.");
       }
       request.resolve(code);
-    } catch {
+    } catch (error) {
+      this.logger?.warn?.(
+        "Baileys pairing-code request failed: " +
+        safePairingErrorSummary(error, request.phoneNumber)
+      );
       request.reject(new Error("WhatsApp could not issue a pairing code. Check the phone number and connection, then retry."));
     }
   }
