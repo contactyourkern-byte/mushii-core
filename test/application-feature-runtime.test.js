@@ -3,6 +3,28 @@ import assert from "node:assert/strict";
 import { loadConfig } from "../src/config.js";
 import { MushiiApplication } from "../src/core/application.js";
 
+function deferred() {
+  let resolve;
+  const promise = new Promise((res) => {
+    resolve = res;
+  });
+  return { promise, resolve };
+}
+
+function makeFeature(name, calls, hooks = {}) {
+  return {
+    name,
+    async start() {
+      calls.push("start:" + name);
+      await hooks.start?.();
+    },
+    async stop() {
+      calls.push("stop:" + name);
+      await hooks.stop?.();
+    }
+  };
+}
+
 test("refuses to start WhatsApp before its secure pairing lifecycle is ready", async () => {
   const calls = [];
   const app = new MushiiApplication(
