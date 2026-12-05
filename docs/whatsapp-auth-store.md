@@ -48,7 +48,7 @@ The returned `keys` object implements Baileys `SignalKeyStore.get()`, `set()` an
 ## Security and operational limits
 
 - A missing vault is not treated as permission to create a new account. A wrong key, corrupt ciphertext or unsupported vault format fails closed.
-- The store rejects non-regular vault files and symbolic links at the vault path. It does not write auth material to logs.
+- The store rejects non-regular vault files and symbolic links at the vault path. Signal key IDs that collide with JavaScript object-prototype properties are rejected before they can enter the key maps. The store does not write auth material to logs.
 - The key is held in process memory while the store exists. Host access and process environment access must also be protected.
 - The current implementation serializes writes only within one Node.js process. Do not run multiple MUSHII instances against the same vault. Cross-process locking and multi-instance storage are not implemented.
 - The whole vault is encrypted and atomically rewritten for each successful update. This is an initial single-user local store, not a high-throughput database backend.
