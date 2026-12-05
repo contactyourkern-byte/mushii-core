@@ -411,8 +411,9 @@ test("pairing failure from the Baileys code request is sanitized and closes the 
     createInitialCredentials: async () => ({ registered: false })
   });
 
+  const rejectedPairing = assert.rejects(pairing, /could not issue a pairing code/);
   await harness.waitUntilReady();
-  await assert.rejects(pairing, /could not issue a pairing code/);
+  await rejectedPairing;
   assert.equal(harness.counters().endCalls, 1);
   assert.equal(harness.counters().logoutCalls, 0);
 });
