@@ -20,6 +20,8 @@ function createHarness({ authState = { creds: { registered: true }, keys: {} } }
   const saves = [];
   const sent = [];
   const socketOptions = [];
+  const pairingCalls = [];
+  const initializations = [];
 
   const socket = {
     ev: {
@@ -30,6 +32,10 @@ function createHarness({ authState = { creds: { registered: true }, keys: {} } }
     async sendMessage(jid, payload) {
       sent.push({ jid, payload });
       return { key: { id: "outbound-message-id" } };
+    },
+    async requestPairingCode(phoneNumber) {
+      pairingCalls.push(phoneNumber);
+      return "MUSHII-4821";
     },
     async end() {
       endCalls += 1;
@@ -42,6 +48,12 @@ function createHarness({ authState = { creds: { registered: true }, keys: {} } }
   const authStore = {
     async load() {
       loadCalls += 1;
+      return authState;
+    },
+    async initialize(credentials) {
+      initializations.push(structuredClone(credentials));
+      if (authState) throw new Error("Auth state already exists.");
+      authState = { creds: structuredClone(credentials), keys: {} };
       return authState;
     },
     async saveCredentials(credentials, update) {
@@ -71,6 +83,14 @@ function createHarness({ authState = { creds: { registered: true }, keys: {} } }
     sent,
     saves,
     socketOptions,
+    pairingCalls,
+    initializations,
+    waitUntilReady: async () => {
+      for (let attempt = 0; attempt < 20 && typeof processEvents !== "function"; attempt += 1) {
+        await new Promise((resolve) => setImmediate(resolve));
+      }
+      assert.equal(typeof processEvents, "function", "adapter did not attach its event processor");
+    },
     counters: () => ({ loadCalls, factoryCalls, endCalls, logoutCalls }),
     process: async (events) => {
       assert.equal(typeof processEvents, "function", "adapter has not started");
