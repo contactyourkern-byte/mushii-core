@@ -93,14 +93,20 @@ test("start and stop are idempotent when called repeatedly", async () => {
 test("concurrent starts share one effective activation", async () => {
   const calls = [];
   const gate = deferred();
+  const entered = deferred();
   const runtime = new FeatureRuntime([
-    feature("private-commands", calls, { start: () => gate.promise })
+    feature("private-commands", calls, {
+      start: () => {
+        entered.resolve();
+        return gate.promise;
+      }
+    })
   ]);
 
   const first = runtime.start();
   const second = runtime.start();
 
-  await Promise.resolve();
+  await entered.promise;
   assert.deepEqual(calls, ["start:private-commands"]);
 
   gate.resolve();
@@ -113,14 +119,20 @@ test("concurrent starts share one effective activation", async () => {
 test("serializes stop after an in-progress start", async () => {
   const calls = [];
   const gate = deferred();
+  const entered = deferred();
   const runtime = new FeatureRuntime([
-    feature("reminders", calls, { start: () => gate.promise })
+    feature("reminders", calls, {
+      start: () => {
+        entered.resolve();
+        return gate.promise;
+      }
+    })
   ]);
 
   const starting = runtime.start();
   const stopping = runtime.stop();
 
-  await Promise.resolve();
+  await entered.promise;
   assert.deepEqual(calls, ["start:reminders"]);
 
   gate.resolve();
