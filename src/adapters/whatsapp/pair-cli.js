@@ -55,16 +55,18 @@ async function main() {
     }
   });
 
-  const shutdownSignal = waitForShutdownSignal();
   const existing = await authStore.load();
+  const ownerNumber = existing?.creds?.registered === true
+    ? null
+    : await readOwnerNumber();
+  const shutdownSignal = waitForShutdownSignal();
 
   const connectionTask = (async () => {
     if (existing?.creds?.registered === true) {
       process.stdout.write("Existing encrypted WhatsApp session found. Reconnecting...\n");
       await adapter.start();
     } else {
-      const phoneNumber = await readOwnerNumber();
-      const code = await adapter.pair(phoneNumber, {
+      const code = await adapter.pair(ownerNumber, {
         createInitialCredentials: initAuthCreds,
         timeoutMs: 90_000
       });
