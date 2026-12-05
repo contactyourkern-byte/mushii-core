@@ -34,6 +34,17 @@ export const SIGNAL_KEY_TYPES = Object.freeze([
 ]);
 
 const SIGNAL_KEY_TYPE_SET = new Set(SIGNAL_KEY_TYPES);
+const UNSAFE_SIGNAL_KEY_IDS = new Set(["__proto__", "prototype", "constructor"]);
+
+function assertSignalKeyId(id) {
+  if (
+    typeof id !== "string" ||
+    id.length === 0 ||
+    UNSAFE_SIGNAL_KEY_IDS.has(id)
+  ) {
+    throw new TypeError("Signal key IDs must be safe, non-empty strings.");
+  }
+}
 
 function isRecord(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value);
@@ -53,7 +64,7 @@ function normalizeEncryptionKey(value) {
   if (Buffer.isBuffer(value) || value instanceof Uint8Array) {
     key = Buffer.from(value);
   } else if (typeof value === "string") {
-    const encoded = value.trim();
+    const encoded = value;
     key = Buffer.from(encoded, "base64");
     if (
       !/^[A-Za-z0-9+/]{43}=$/.test(encoded) ||
@@ -80,6 +91,11 @@ function assertAuthState(value) {
   for (const [type, entries] of Object.entries(value.keys)) {
     if (!SIGNAL_KEY_TYPE_SET.has(type) || !isRecord(entries)) {
       throw new Error("WhatsApp auth vault contains an unsupported Signal key type.");
+    }
+    for (const id of Object.keys(entries)) {
+      if (UNSAFE_SIGNAL_KEY_IDS.has(id) || id.length === 0) {
+        throw new Error("WhatsApp auth vault contains an unsafe Signal key ID.");
+      }
     }
   }
 }
@@ -249,9 +265,10 @@ export class EncryptedWhatsAppAuthStore {
     return {
       get: async (type, ids) => {
         this.#assertKeyType(type);
-        if (!Array.isArray(ids) || ids.some((id) => typeof id !== "string" || id.length === 0)) {
-          throw new TypeError("Signal key IDs must be non-empty strings.");
+        if (!Array.isArray(ids)) {
+          throw new TypeError("Signal key IDs must be provided as an array.");
         }
+        for (const id of ids) assertSignalKeyId(id);
         if (!this.#state) {
           throw new Error("WhatsApp auth state is not loaded.");
         }
@@ -282,8 +299,9 @@ export class EncryptedWhatsAppAuthStore {
             throw new TypeError("Signal key entries must be objects.");
           }
           for (const [id, value] of Object.entries(entries)) {
-            if (id.length === 0 || value === undefined) {
-              throw new TypeError("Signal key IDs and values must be valid.");
+            assertSignalKeyId(id);
+            if (value === undefined) {
+              throw new TypeError("Signal key values must be defined or null.");
             }
           }
         }
