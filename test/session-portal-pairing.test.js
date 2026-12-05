@@ -8,7 +8,7 @@ const OWNER_TOKEN = "m".repeat(64);
 const PORTAL_ORIGIN = "https://contactyourkern-byte.github.io";
 const ATTEMPT_ID = "84c9a2de-463a-4b9d-b680-8b41a6e8c7ab";
 
-function createManagerHarness({ authState = null } = {}) {
+function createManagerHarness({ authState = null, pairBehavior = null } = {}) {
   const created = [];
   const authStore = {
     async load() {
@@ -39,7 +39,7 @@ function createManagerHarness({ authState = null } = {}) {
         async pair(phoneNumber) {
           this.phoneNumber = phoneNumber;
           this.connectionState = "connecting";
-          return "ABCD-1234";
+          return pairBehavior ? pairBehavior(phoneNumber, this) : "ABCD-1234";
         },
         waitForConnection() {
           return connectionPromise;
@@ -134,6 +134,53 @@ test("cloud pairing manager rejects invalid numbers and overlapping attempts", a
 
   await harness.manager.cancelAttempt(attempt.id);
 });
+
+test("cloud pairing manager rejects concurrent creation before the first request finishes", async () => {
+  const harness = createManagerHarness();
+  await harness.manager.start();
+
+  let resolveCode;
+  const pendingPairing = createManagerHarness({
+    pairBehavior: () => new Promise((resolve) => { resolveCode = resolve; })
+  });
+  await pendingPairing.manager.start();
+
+  const first = pendingPairing.manager.createAttempt("250788123456");
+  await new Promise((resolve) => setImmediate(resolve));
+  await assert.rejects(
+    pendingPairing.manager.createAttempt("250700000000"),
+    (error) => error.code === "PAIRING_IN_PROGRESS" && error.status === 409
+  );
+  resolveCode("ABCD-1234");
+  const attempt = await first;
+  assert.equal(attempt.status, "awaiting_link");
+  assert.equal(pendingPairing.created.length, 1);
+  await pendingPairing.manager.cancelAttempt(attempt.id);
+});
+
+test("cancellation during code generation never resurrects the pairing transport", async () => {
+  let resolveCode;
+  const harness = createManagerHarness({
+    pairBehavior: () => new Promise((resolve) => { resolveCode = resolve; })
+  });
+  await harness.manager.start();
+
+  const creation = harness.manager.createAttempt("250788123456");
+  await new Promise((resolve) => setImmediate(resolve));
+  const active = harness.manager.getActiveAttempt();
+  assert.equal(active.status, "requesting_code");
+
+  const cancelled = await harness.manager.cancelAttempt(active.id);
+  assert.equal(cancelled.status, "cancelled");
+  resolveCode("ABCD-1234");
+
+  const result = await creation;
+  assert.equal(result.status, "cancelled");
+  assert.equal("pairingCode" in result, false);
+  assert.equal(harness.created[0].adapter.stopped, true);
+  assert.equal(harness.manager.getActiveAttempt(), null);
+});
+
 
 test("cancelling a cloud pairing closes the socket without deleting auth state", async () => {
   const harness = createManagerHarness();
