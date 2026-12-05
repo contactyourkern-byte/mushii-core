@@ -41,6 +41,7 @@ export class WhatsAppPairingManager {
   #attempt = null;
   #sessionState = "unpaired";
   #sessionPaired = false;
+  #creatingAttempt = false;
   #started = false;
 
   constructor({
@@ -111,54 +112,76 @@ export class WhatsAppPairingManager {
     if (!this.#started) {
       throw portalError("PAIRING_SERVICE_NOT_STARTED", "The private pairing service is not ready.", 503);
     }
-    if (this.#sessionPaired) {
-      throw portalError("SESSION_ALREADY_REGISTERED", "A WhatsApp session already exists. Reconnect it instead of pairing again.", 409);
-    }
-    if (this.#attempt && ACTIVE_ATTEMPT_STATES.has(this.#attempt.status)) {
-      throw portalError("PAIRING_IN_PROGRESS", "A pairing attempt is already active.", 409);
+    if (this.#creatingAttempt) {
+      throw portalError("PAIRING_IN_PROGRESS", "A pairing attempt is already being prepared.", 409);
     }
 
-    const stored = await this.#authStore.load();
-    if (stored?.creds?.registered === true) {
-      this.#sessionPaired = true;
-      throw portalError("SESSION_ALREADY_REGISTERED", "A WhatsApp session already exists. Reconnect it instead of pairing again.", 409);
-    }
-    if (this.#transport) {
-      await this.#disposeTransport(this.#transport);
-      this.#transport = null;
-    }
-
-    const transport = this.#createTransport();
-    const attempt = {
-      id: randomUUID(),
-      status: "requesting_code",
-      createdAt: new Date().toISOString(),
-      expiresAt: Date.now() + this.#connectionTimeoutMs,
-      pairingCode: null
-    };
-    this.#attempt = attempt;
-    this.#transport = transport;
-    this.#sessionPaired = false;
-    this.#sessionState = "pairing";
-
+    this.#creatingAttempt = true;
     try {
-      const pairingCode = await transport.adapter.pair(phoneNumber, {
-        createInitialCredentials: this.#createInitialCredentials,
-        timeoutMs: this.#pairingCodeTimeoutMs
-      });
-      attempt.status = "awaiting_link";
-      attempt.pairingCode = pairingCode;
-      this.#watchConnection(transport, attempt);
-      return publicAttempt(attempt);
-    } catch {
-      attempt.status = "failed";
-      attempt.pairingCode = null;
-      const storedAfterFailure = await this.#authStore.load().catch(() => null);
-      this.#sessionPaired = storedAfterFailure?.creds?.registered === true;
-      this.#sessionState = this.#sessionPaired ? "disconnected" : "unpaired";
-      await this.#disposeTransport(transport);
-      if (this.#transport === transport) this.#transport = null;
-      throw portalError("PAIRING_FAILED", "WhatsApp could not issue a pairing code. Check the number and backend connectivity, then try again.", 502);
+      if (this.#sessionPaired) {
+        throw portalError("SESSION_ALREADY_REGISTERED", "A WhatsApp session already exists. Reconnect it instead of pairing again.", 409);
+      }
+      if (this.#attempt && ACTIVE_ATTEMPT_STATES.has(this.#attempt.status)) {
+        throw portalError("PAIRING_IN_PROGRESS", "A pairing attempt is already active.", 409);
+      }
+
+      const stored = await this.#authStore.load();
+      if (stored?.creds?.registered === true) {
+        this.#sessionPaired = true;
+        throw portalError("SESSION_ALREADY_REGISTERED", "A WhatsApp session already exists. Reconnect it instead of pairing again.", 409);
+      }
+      if (this.#transport) {
+        await this.#disposeTransport(this.#transport);
+        this.#transport = null;
+      }
+
+      const attempt = {
+        id: randomUUID(),
+        status: "requesting_code",
+        createdAt: new Date().toISOString(),
+        expiresAt: Date.now() + this.#connectionTimeoutMs,
+        pairingCode: null
+      };
+      const transport = this.#createTransport();
+      this.#attempt = attempt;
+      this.#transport = transport;
+      this.#sessionPaired = false;
+      this.#sessionState = "pairing";
+
+      try {
+        const pairingCode = await transport.adapter.pair(phoneNumber, {
+          createInitialCredentials: this.#createInitialCredentials,
+          timeoutMs: this.#pairingCodeTimeoutMs
+        });
+
+        // A browser may cancel while the Baileys pairing request is still
+        // waiting for a code. Never resurrect a cancelled transport.
+        if (this.#transport !== transport || attempt.status !== "requesting_code") {
+          await this.#disposeTransport(transport);
+          return publicAttempt(attempt);
+        }
+
+        attempt.status = "awaiting_link";
+        attempt.pairingCode = pairingCode;
+        this.#watchConnection(transport, attempt);
+        return publicAttempt(attempt);
+      } catch {
+        if (ACTIVE_ATTEMPT_STATES.has(attempt.status)) {
+          attempt.status = "failed";
+          attempt.pairingCode = null;
+        }
+        const storedAfterFailure = await this.#authStore.load().catch(() => null);
+        this.#sessionPaired = storedAfterFailure?.creds?.registered === true;
+        this.#sessionState = this.#sessionPaired ? "disconnected" : "unpaired";
+        await this.#disposeTransport(transport);
+        if (this.#transport === transport) this.#transport = null;
+        if (attempt.status === "cancelled") {
+          return publicAttempt(attempt);
+        }
+        throw portalError("PAIRING_FAILED", "WhatsApp could not issue a pairing code. Check the number and backend connectivity, then try again.", 502);
+      }
+    } finally {
+      this.#creatingAttempt = false;
     }
   }
 
