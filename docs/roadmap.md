@@ -37,7 +37,6 @@ This is a staged plan, not a claim that the features are already implemented. A 
 - [ ] Activity history and safe error reporting
 
 ## Milestone 4 — Media and Life OS
-- [x] Implement a private reminder due-event delivery bridge with an injected sender (fake transport tests only; not activated in runtime)
 - [ ] Supported media source adapters and bounded downloads
 - [ ] Agenda, reminders, routines and timezone handling
 - [ ] Optional Gmail and Drive integrations with least privilege
