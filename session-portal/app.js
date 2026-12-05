@@ -22,6 +22,7 @@ let ownerToken = null;
 let backendReady = false;
 let activeAttemptId = null;
 let pollTimer = null;
+let sessionPollTimer = null;
 let busy = false;
 let sessionPaired = false;
 
@@ -52,6 +53,35 @@ function stopPolling() {
     clearTimeout(pollTimer);
     pollTimer = null;
   }
+}
+
+function stopSessionPolling() {
+  if (sessionPollTimer !== null) {
+    clearTimeout(sessionPollTimer);
+    sessionPollTimer = null;
+  }
+}
+
+function scheduleSessionPoll() {
+  stopSessionPolling();
+  if (!ownerToken || activeAttemptId) return;
+  sessionPollTimer = setTimeout(async () => {
+    if (!ownerToken || activeAttemptId) return;
+    try {
+      const payload = await request("/api/v1/session");
+      showSession(payload.session);
+      if (payload.activeAttempt) {
+        activeAttemptId = payload.activeAttempt.id;
+        setAuthenticated(true);
+        showPairingCode(payload.activeAttempt.pairingCode || null, true);
+        pollAttempt();
+      } else if (payload.session?.state === "connecting") {
+        scheduleSessionPoll();
+      }
+    } catch (error) {
+      setNotice("Could not refresh session status", error.message, "error");
+    }
+  }, 2500);
 }
 
 function setAuthenticated(value) {
@@ -109,6 +139,7 @@ function showSession(session) {
   if (!session) return;
   sessionPaired = Boolean(session.paired);
   if (session.state === "connected") {
+    stopSessionPolling();
     sessionPanel.hidden = false;
     sessionTitle.textContent = "WhatsApp connected";
     sessionDetail.textContent = "Your encrypted authentication session is saved on the private backend.";
@@ -132,8 +163,11 @@ function showSession(session) {
       restoring ? "The backend is restoring your existing WhatsApp session." : "A registered session exists on the private backend.",
       "busy"
     );
+    if (restoring) scheduleSessionPoll();
+    else stopSessionPolling();
     return;
   }
+  stopSessionPolling();
   sessionPanel.hidden = true;
   if (ownerToken && backendReady && !busy) {
     pairButton.disabled = false;
@@ -230,6 +264,7 @@ loginForm.addEventListener("submit", async (event) => {
       setNotice("Pairing request restored", "The active request was recovered from the private backend. Keep this page open while WhatsApp is linked.", "success");
       pollAttempt();
     } else {
+      if (payload.session?.state === "connecting") scheduleSessionPoll();
       setNotice("Owner authenticated", "The token is held only in this page's memory and will be cleared when you lock or reload the page.", "success");
     }
   } catch (error) {
@@ -246,6 +281,7 @@ loginForm.addEventListener("submit", async (event) => {
 
 lockButton.addEventListener("click", () => {
   stopPolling();
+  stopSessionPolling();
   activeAttemptId = null;
   ownerToken = null;
   ownerTokenInput.value = "";
@@ -296,6 +332,7 @@ cancelButton.addEventListener("click", async () => {
     await request("/api/v1/pairing-attempts/" + activeAttemptId, { method: "DELETE" });
     activeAttemptId = null;
     stopPolling();
+    stopSessionPolling();
     showPairingCode(null);
     busy = false;
     setAuthenticated(Boolean(ownerToken));
