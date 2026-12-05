@@ -420,7 +420,10 @@ export class WhatsAppAdapter {
       }
       this.#hasConnectionUpdate = true;
       this.#connectionState = "closed";
-      if (this.#pairingRequest) {
+      // If the socket closes during the startup delay, let pair() observe
+      // the closed state and reject after its wait. Reject immediately only
+      // once the pairing-code request is actually in flight.
+      if (this.#pairingRequest?.requested) {
         this.#pairingRequest.reject(new Error("WhatsApp transport closed before a pairing code was issued."));
       }
       await this.#emit(WHATSAPP_EVENTS.CONNECTION, {
