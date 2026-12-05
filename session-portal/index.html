@@ -4,10 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#050906">
-  <meta name="description" content="MUSHII secure WhatsApp pairing portal preview. Pairing remains disabled until the private backend is ready.">
+  <meta name="description" content="Owner-controlled MUSHII WhatsApp pairing portal. Pair from the browser while authentication remains encrypted on the private backend.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; img-src 'self' data:; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'">
   <title>MUSHII — Secure Session Portal</title>
   <link rel="icon" type="image/svg+xml" href="./assets/mushii-logo.svg">
   <link rel="stylesheet" href="./styles.css">
+  <script src="./config.js" defer></script>
   <script src="./app.js" defer></script>
 </head>
 <body>
@@ -18,22 +20,22 @@
       <img src="./assets/mushii-logo.svg" alt="" width="42" height="42">
       <span>MUSHII <small>SESSION PORTAL</small></span>
     </a>
-    <span class="preview-pill"><i></i> PAIRING DISABLED</span>
+    <span class="preview-pill" id="backend-status"><i></i> CHECKING PRIVATE BACKEND</span>
   </header>
 
   <main class="layout">
     <section class="intro">
       <p class="eyebrow">PRIVATE. CONTROLLED. YOURS.</p>
       <h1>Connect your<br><span>WhatsApp</span> to MUSHII.</h1>
-      <p class="lead">A secure pairing gateway for your own MUSHII instance. Your long-lived authentication keys stay with your private backend — never in this public website.</p>
-      <div class="status-card" role="status" aria-live="polite">
+      <p class="lead">Pair your WhatsApp from this browser portal. The private cloud backend owns the WhatsApp connection and stores encrypted authentication data on its private persistent volume — never in this public website.</p>
+      <div class="status-card" id="connection-status" role="status" aria-live="polite">
         <span class="status-icon"><span></span></span>
-        <span><strong>Pairing is disabled</strong><small>The private backend is not connected. This preview cannot create a pairing request.</small></span>
+        <span><strong id="connection-title">Checking private backend</strong><small id="connection-detail">The portal is checking whether its secure pairing service is available.</small></span>
       </div>
       <div class="trust-row">
         <span><b>01</b> Owner-controlled</span>
-        <span><b>02</b> Temporary codes</span>
-        <span><b>03</b> Private auth storage</span>
+        <span><b>02</b> Temporary pairing code</span>
+        <span><b>03</b> Encrypted cloud vault</span>
       </div>
     </section>
 
@@ -46,41 +48,65 @@
         <div class="lock-mark" aria-hidden="true">⌑</div>
       </div>
 
-      <form id="pair-form" novalidate>
-        <label for="phone-number">WhatsApp number</label>
-        <div class="input-wrap">
-          <span aria-hidden="true">+</span>
-          <input id="phone-number" name="phone" type="tel" inputmode="numeric" autocomplete="off" placeholder="Unavailable until backend setup" aria-describedby="phone-help" disabled>
+      <form id="login-form" novalidate>
+        <label for="owner-token">Owner access token</label>
+        <div class="input-wrap token-wrap">
+          <input id="owner-token" name="ownerToken" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Enter your private owner token" required>
         </div>
-        <p class="hint" id="phone-help">Pairing requests are unavailable while the private backend is being built.</p>
-        <button class="primary-button" id="pair-button" type="submit" disabled>
-          <span>Pairing unavailable</span><b aria-hidden="true">↗</b>
+        <p class="hint" id="owner-help">The token is sent only to your private HTTPS backend and stays in this page's memory. It is never saved in browser storage.</p>
+        <button class="primary-button" id="login-button" type="submit">
+          <span>Unlock owner portal</span><b aria-hidden="true">↗</b>
         </button>
       </form>
 
+      <button class="secondary-button" id="lock-button" type="button" hidden>Lock portal</button>
+
       <div class="notice" id="portal-message" role="status" aria-live="polite">
         <span class="notice-mark">i</span>
-        <p><strong>Preview only</strong><br>This public website does not submit or store phone numbers. No pairing code or WhatsApp session can be created yet.</p>
+        <p><strong>Owner authentication required</strong><br>Unlock the portal with the private token configured on your cloud backend.</p>
       </div>
 
-      <div class="challenge-preview" aria-label="Pairing challenge preview">
-        <div class="challenge-frame"><span class="challenge-symbol">⌁</span><small>PAIRING CHALLENGE</small></div>
-        <div><strong>No challenge generated</strong><small>A temporary QR or code will appear only after the private backend and owner authentication are implemented and tested.</small></div>
-        <span class="waiting-tag">DISABLED</span>
-      </div>
+      <div class="divider"><span>WHATSAPP PAIRING</span></div>
+      <form id="pair-form" novalidate>
+        <label for="phone-number">WhatsApp number with country code</label>
+        <div class="input-wrap">
+          <span aria-hidden="true">+</span>
+          <input id="phone-number" name="phone" type="tel" inputmode="numeric" autocomplete="tel" placeholder="2507XXXXXXXX" aria-describedby="phone-help" disabled>
+        </div>
+        <p class="hint" id="phone-help">Digits only, including your country code. Your number is sent only to the private pairing backend.</p>
+        <button class="primary-button" id="pair-button" type="submit" disabled>
+          <span>Generate pairing code</span><b aria-hidden="true">↗</b>
+        </button>
+      </form>
+
+      <section class="challenge-panel" id="challenge-panel" aria-live="polite" hidden>
+        <div class="challenge-top">
+          <div><small>YOUR TEMPORARY PAIRING CODE</small><strong id="pairing-code">•••• ••••</strong></div>
+          <span class="waiting-tag" id="challenge-state">WAITING</span>
+        </div>
+        <p>On your phone open WhatsApp → Linked devices → Link a device → Link with phone number instead. Enter the code shown above.</p>
+        <button class="secondary-button" id="cancel-pairing" type="button">Cancel pairing request</button>
+      </section>
+
+      <section class="session-panel" id="session-panel" aria-live="polite" hidden>
+        <div class="session-heading">
+          <span class="connected-dot"></span>
+          <div><strong id="session-title">WhatsApp connected</strong><small id="session-detail">Your encrypted session is saved on the private backend.</small></div>
+        </div>
+      </section>
 
       <div class="divider"><span>PAIRING FLOW</span></div>
       <div class="steps">
-        <div class="step"><span>1</span><p><strong>Verify owner access</strong><small>Only the MUSHII owner can request a pairing.</small></p></div>
-        <div class="step"><span>2</span><p><strong>Receive a temporary code</strong><small>A short-lived QR or pairing code appears here.</small></p></div>
-        <div class="step"><span>3</span><p><strong>Save auth privately</strong><small>The backend stores credentials and Signal keys securely.</small></p></div>
+        <div class="step"><span>1</span><p><strong>Verify owner access</strong><small>Only your private token can request pairing.</small></p></div>
+        <div class="step"><span>2</span><p><strong>Enter the temporary code</strong><small>The code appears here and is never published to GitHub.</small></p></div>
+        <div class="step"><span>3</span><p><strong>Save auth privately</strong><small>The backend encrypts credentials and Signal keys on its persistent volume.</small></p></div>
       </div>
     </section>
   </main>
 
   <section class="security-band">
     <div class="security-title"><span class="shield">✓</span><div><strong>Your session is a secret</strong><small>Never publish it, paste it into issues, or share it with strangers.</small></div></div>
-    <div class="security-points"><span>HTTPS website</span><span>Owner authentication required</span><span>No credentials in browser storage</span></div>
+    <div class="security-points"><span>HTTPS API</span><span>Owner authentication required</span><span>No auth data in browser storage</span></div>
   </section>
 
   <footer>

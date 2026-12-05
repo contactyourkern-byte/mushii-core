@@ -44,10 +44,16 @@ The adapter is deliberately not wired into application startup yet.
 - Direct PN JIDs (`@s.whatsapp.net`) and LID JIDs (`@lid`) may become `whatsapp.private-message` events when `fromMe` is false.
 - `status@broadcast` is routed to the distinct `whatsapp.status` event. Group, newsletter, broadcast and self-sent messages do not become private-message events.
 - `sendText()` accepts only direct PN/LID destinations. `stop()` closes the transport without account logout or auth deletion.
-- There is no reconnect loop, pairing method, QR handling or real auth-store implementation in this adapter task.
+- The owner-initiated pairing method is called only by the private cloud Session Portal service. The browser never owns the socket or auth state.
 
 The event bus receives plain normalized values, not raw Baileys message objects. Message content is available to the internal private-message handler when needed, but bodies, phone numbers, credentials, tokens and pairing material must never be logged.
 
+## Session Portal deployment boundary
+
+GitHub Pages serves only static assets. The cloud API runs as a separate long-lived Node.js service and composes the Baileys adapter with the AES-256-GCM auth store. The auth directory must be mounted on persistent private storage. The initial deployment is single-owner and single-instance because active pairing attempts and rate limits are process-local.
+
+The browser holds the owner token in memory only and receives only a temporary pairing code plus non-secret connection status. Long-lived credentials and Signal keys never leave the backend vault. Pairing is not performed from Termux.
+
 ## Current implementation
 
-The repository includes configuration parsing, an asynchronous event bus, structured safe logging, application lifecycle tests, a static Session Portal preview and an isolated private API scaffold. The first mock-tested WhatsApp adapter implementation is being reviewed separately and is not wired into the runtime. Secure auth persistence, pairing, live WhatsApp connectivity, Status automation, downloader, AI provider and dashboard are not active.
+The repository includes configuration parsing, an asynchronous event bus, structured safe logging, private command primitives, the WhatsApp adapter, encrypted auth persistence and a browser-based Session Portal API with a cloud pairing manager. Live WhatsApp pairing remains disabled until the private cloud backend is deployed with its required secrets and persistent volume, and then verified with the owner's device. Status automation, call blocking, AI and Life OS activation are separate follow-up stages.

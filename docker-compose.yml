@@ -1,0 +1,22 @@
+services:
+  mushii-session-portal-api:
+    build: .
+    image: mushii-session-portal-api:latest
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: "8787"
+      MUSHII_API_HOST: "0.0.0.0"
+      MUSHII_PORTAL_ORIGIN: ${MUSHII_PORTAL_ORIGIN:?Set the exact GitHub Pages origin}
+      MUSHII_OWNER_TOKEN: ${MUSHII_OWNER_TOKEN:?Set a private owner token}
+      MUSHII_AUTH_ENCRYPTION_KEY: ${MUSHII_AUTH_ENCRYPTION_KEY:?Set a private 32-byte base64 key}
+      WHATSAPP_AUTH_DIR: /data/auth
+    volumes:
+      - mushii_whatsapp_auth:/data/auth
+    ports:
+      - "127.0.0.1:8787:8787"
+    init: true
+    stop_grace_period: 30s
+
+volumes:
+  mushii_whatsapp_auth:

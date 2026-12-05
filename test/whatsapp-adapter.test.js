@@ -12,7 +12,7 @@ import {
 } from "../src/adapters/whatsapp/jids.js";
 import { initAuthCreds } from "../src/adapters/whatsapp/baileys-socket-factory.js";
 
-function createHarness({ authState = { creds: { registered: true }, keys: {} } } = {}) {
+function createHarness({ authState = { creds: { registered: true }, keys: {} }, logger = null } = {}) {
   let processEvents;
   let loadCalls = 0;
   let factoryCalls = 0;
@@ -73,7 +73,8 @@ function createHarness({ authState = { creds: { registered: true }, keys: {} } }
       return socket;
     },
     authStore,
-    eventBus
+    eventBus,
+    logger
   });
 
   return {
@@ -401,10 +402,17 @@ test("pairing validates the owner phone number and explicit credential factory b
   assert.equal(harness.counters().factoryCalls, 0);
 });
 
-test("pairing failure from the Baileys code request is sanitized and closes the transport without logout", async () => {
-  const harness = createHarness({ authState: null });
+test("pairing failure logs safe diagnostics without exposing phone numbers or secrets", async () => {
+  const warnings = [];
+  const harness = createHarness({
+    authState: null,
+    logger: { warn: (message) => warnings.push(message) }
+  });
   harness.socket.requestPairingCode = async () => {
-    throw new Error("sensitive upstream detail should not escape");
+    const error = new Error("Request failed for 250788123456; auth token=super-secret-token-value");
+    error.code = "ECONNRESET";
+    error.output = { statusCode: 503 };
+    throw error;
   };
 
   const pairing = harness.adapter.pair("250788123456", {
@@ -416,6 +424,10 @@ test("pairing failure from the Baileys code request is sanitized and closes the 
   await rejectedPairing;
   assert.equal(harness.counters().endCalls, 1);
   assert.equal(harness.counters().logoutCalls, 0);
+  assert.equal(warnings.length, 1);
+  assert.match(warnings[0], /ECONNRESET/);
+  assert.match(warnings[0], /503/);
+  assert.doesNotMatch(warnings[0], /250788123456|super-secret-token-value/);
 });
 
 test("waitForConnection rejects when the transport closes before opening", async () => {
