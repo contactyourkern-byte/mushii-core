@@ -53,12 +53,18 @@ export function loadConfig(env = process.env) {
     throw new TypeError("MUSHII_TIMEZONE must be a valid IANA timezone");
   }
 
+  const whatsappEnabled = parseBoolean(env.WHATSAPP_ENABLED, DEFAULTS.whatsappEnabled);
+  const whatsappAuthEncryptionKey = parseAuthEncryptionKey(env.MUSHII_AUTH_ENCRYPTION_KEY);
+  if (whatsappEnabled && !whatsappAuthEncryptionKey) {
+    throw new TypeError("MUSHII_AUTH_ENCRYPTION_KEY is required when WHATSAPP_ENABLED=true.");
+  }
+
   const config = {
     nodeEnv: env.NODE_ENV || DEFAULTS.nodeEnv,
     port: portValue,
     logLevel,
     timezone,
-    whatsappEnabled: parseBoolean(env.WHATSAPP_ENABLED, DEFAULTS.whatsappEnabled),
+    whatsappEnabled,
     whatsappAuthDir: env.WHATSAPP_AUTH_DIR || DEFAULTS.whatsappAuthDir,
     ownerNumber: env.MUSHII_OWNER_NUMBER || DEFAULTS.ownerNumber
   };
@@ -66,7 +72,7 @@ export function loadConfig(env = process.env) {
   // Non-enumerable so ordinary config logging/JSON serialization cannot
   // accidentally reveal the auth key. Consumers must opt in explicitly.
   Object.defineProperty(config, "whatsappAuthEncryptionKey", {
-    value: parseAuthEncryptionKey(env.MUSHII_AUTH_ENCRYPTION_KEY),
+    value: whatsappAuthEncryptionKey,
     enumerable: false,
     writable: false,
     configurable: false
