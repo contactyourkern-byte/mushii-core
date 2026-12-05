@@ -120,11 +120,18 @@ function showSession(session) {
   }
   if (session.paired) {
     sessionPanel.hidden = false;
-    sessionTitle.textContent = "WhatsApp session saved";
-    sessionDetail.textContent = "The backend has a registered session but is not currently connected. Restart or inspect the private backend before pairing again.";
+    const restoring = session.state === "connecting";
+    sessionTitle.textContent = restoring ? "Restoring WhatsApp session" : "WhatsApp session saved";
+    sessionDetail.textContent = restoring
+      ? "The private backend is reconnecting with the encrypted session."
+      : "A registered session exists on the private backend but is currently disconnected.";
     pairButton.disabled = true;
     phoneInput.disabled = true;
-    setConnectionStatus("Session saved, not connected", "A registered session exists on the private backend.", "busy");
+    setConnectionStatus(
+      restoring ? "Restoring WhatsApp connection" : "Session saved, not connected",
+      restoring ? "The backend is restoring your existing WhatsApp session." : "A registered session exists on the private backend.",
+      "busy"
+    );
     return;
   }
   sessionPanel.hidden = true;
