@@ -153,8 +153,9 @@ export class WhatsAppPairingManager {
     } catch {
       attempt.status = "failed";
       attempt.pairingCode = null;
-      this.#sessionPaired = false;
-      this.#sessionState = "unpaired";
+      const storedAfterFailure = await this.#authStore.load().catch(() => null);
+      this.#sessionPaired = storedAfterFailure?.creds?.registered === true;
+      this.#sessionState = this.#sessionPaired ? "disconnected" : "unpaired";
       await this.#disposeTransport(transport);
       if (this.#transport === transport) this.#transport = null;
       throw portalError("PAIRING_FAILED", "WhatsApp could not issue a pairing code. Check the number and backend connectivity, then try again.", 502);
@@ -262,8 +263,9 @@ export class WhatsAppPairingManager {
           attempt.status = "failed";
           attempt.pairingCode = null;
         }
-        this.#sessionState = "disconnected";
-        this.#sessionPaired = Boolean(attempt?.status === "connected" || this.#sessionPaired);
+        const storedAfterClose = await this.#authStore.load().catch(() => null);
+        this.#sessionPaired = attempt?.status === "connected" || storedAfterClose?.creds?.registered === true;
+        this.#sessionState = this.#sessionPaired ? "disconnected" : "unpaired";
         this.#transport = null;
         await this.#disposeTransport(transport);
       });
