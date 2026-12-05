@@ -12,7 +12,11 @@ import {
 } from "../src/adapters/whatsapp/jids.js";
 import { initAuthCreds } from "../src/adapters/whatsapp/baileys-socket-factory.js";
 
-function createHarness({ authState = { creds: { registered: true }, keys: {} }, logger = null } = {}) {
+function createHarness({
+  authState = { creds: { registered: true }, keys: {} },
+  logger = null,
+  pairingCodeRequestDelayMs = 0
+} = {}) {
   let processEvents;
   let loadCalls = 0;
   let factoryCalls = 0;
@@ -74,7 +78,8 @@ function createHarness({ authState = { creds: { registered: true }, keys: {} }, 
     },
     authStore,
     eventBus,
-    logger
+    logger,
+    pairingCodeRequestDelayMs
   });
 
   return {
@@ -342,6 +347,64 @@ test("pair initializes a fresh encrypted auth state explicitly and requests one 
   await harness.process({ "connection.update": { connection: "open" } });
   assert.equal(await harness.adapter.waitForConnection(), true);
   assert.equal(harness.adapter.connectionState, "open");
+});
+
+test("pair waits for the configured socket startup delay before requesting a code", async () => {
+  const delayMs = 40;
+  const harness = createHarness({
+    authState: null,
+    pairingCodeRequestDelayMs: delayMs
+  });
+  const startedAt = Date.now();
+  const pairing = harness.adapter.pair("250788123456", {
+    createInitialCredentials: async () => ({ registered: false })
+  });
+
+  await harness.waitUntilReady();
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  assert.deepEqual(harness.pairingCalls, []);
+  assert.equal(await pairing, "MUSHII-4821");
+  assert.ok(Date.now() - startedAt >= delayMs);
+  assert.deepEqual(harness.pairingCalls, ["250788123456"]);
+});
+
+test("pair aborts if the socket closes during startup delay and logs safe disconnect details", async () => {
+  const warnings = [];
+  const harness = createHarness({
+    authState: null,
+    logger: { warn: (message) => warnings.push(message) },
+    pairingCodeRequestDelayMs: 40
+  });
+  const pairing = harness.adapter.pair("250788123456", {
+    createInitialCredentials: async () => ({ registered: false })
+  });
+  const rejectedPairing = assert.rejects(
+    pairing,
+    /closed before the pairing-code request could be sent/
+  );
+
+  await harness.waitUntilReady();
+  await harness.process({
+    "connection.update": {
+      connection: "close",
+      lastDisconnect: {
+        error: {
+          name: "Boom",
+          code: "ECONNRESET",
+          message: "Lost connection for 250788123456; token=super-secret-token-value",
+          output: { statusCode: 515 }
+        }
+      }
+    }
+  });
+  await rejectedPairing;
+
+  assert.deepEqual(harness.pairingCalls, []);
+  assert.equal(warnings.length, 1);
+  assert.match(warnings[0], /status=515/);
+  assert.match(warnings[0], /ECONNRESET/);
+  assert.doesNotMatch(warnings[0], /250788123456|super-secret-token-value/);
+  assert.equal(harness.counters().logoutCalls, 0);
 });
 
 test("pair reuses a previously initialized but still-unregistered auth state", async () => {
