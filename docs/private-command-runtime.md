@@ -30,6 +30,34 @@ responder.start();
 
 The responder does not create a socket, load credentials, pair an account or start itself. The application must explicitly construct and start it after a real transport is available. Its `sendText` dependency is intentionally injectable so tests can use a fake sender.
 
+## Composing feature command packs
+
+`createPrivateCommandRuntime()` creates one registry, registers the starter commands (`ping`, `calc`, `help`, `menu` and others), runs each synchronous feature registrar against that same registry, and creates one command engine and responder. The help and menu commands therefore see feature commands registered after the starter pack.
+
+```js
+const runtime = createPrivateCommandRuntime({
+  eventBus,
+  sendText: (jid, text) => whatsappAdapter.sendText(jid, text),
+  prefix: ".",
+  commandRegistrars: [
+    (registry) => createReminderCommands(registry, {
+      service: reminderService,
+      prefix: ".",
+      timezone: "Africa/Kigali"
+    }),
+    (registry) => createNoteCommands(registry, {
+      store: noteStore,
+      prefix: ".",
+      timezone: "Africa/Kigali"
+    })
+  ]
+});
+
+runtime.start();
+```
+
+The reminder and note factories shown above are delivered in their own reviewable feature changes. They should be supplied here only after those modules and their storage/scheduler dependencies are available. Registrars must be synchronous so the registry is complete before the runtime starts. Creating this runtime still does not start a WhatsApp socket or load credentials.
+
 ## Reply formatting and safeguards
 
 - Command results can return a string or an object with a `text` field. Structured help and menu results are rendered as readable text.
