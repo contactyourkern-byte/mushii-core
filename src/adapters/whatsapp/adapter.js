@@ -89,8 +89,9 @@ function safePairingErrorSummary(error, phoneNumber) {
   }
 
   if (typeof error?.message === "string" && error.message.length > 0) {
-    const message = error.message
-      .replaceAll(phoneNumber, "[redacted-phone]")
+    const message = (phoneNumber
+      ? error.message.replaceAll(phoneNumber, "[redacted-phone]")
+      : error.message)
       .replace(/\b[\w.+-]+@(s\.whatsapp\.net|lid|g\.us|newsletter)\b/gi, "[redacted-jid]")
       .replace(/\b\d{8,15}\b/g, "[redacted-number]")
       .replace(/\b[A-Za-z0-9_-]{24,}\b/g, "[redacted-value]")
@@ -122,7 +123,20 @@ export class WhatsAppAdapter {
   #connectionState = "idle";
   #hasConnectionUpdate = false;
 
-  constructor({ socketFactory, authStore, eventBus, logger = null }) {
+  constructor({
+    socketFactory,
+    authStore,
+    eventBus,
+    logger = null,
+    pairingCodeRequestDelayMs = 5_000
+  }) {
+    if (
+      !Number.isInteger(pairingCodeRequestDelayMs) ||
+      pairingCodeRequestDelayMs < 0 ||
+      pairingCodeRequestDelayMs > 30_000
+    ) {
+      throw new RangeError("pairingCodeRequestDelayMs must be between 0 and 30000 milliseconds.");
+    }
     if (typeof socketFactory !== "function") {
       throw new TypeError("socketFactory must be a function");
     }
@@ -139,6 +153,7 @@ export class WhatsAppAdapter {
     this.authStore = authStore;
     this.eventBus = eventBus;
     this.logger = logger;
+    this.pairingCodeRequestDelayMs = pairingCodeRequestDelayMs;
   }
 
   get connectionState() {
@@ -234,12 +249,19 @@ export class WhatsAppAdapter {
         if (this.#startPromise === pending) this.#startPromise = null;
       }
 
-      // Baileys 7.0.2 documents requesting the code directly after socket
-      // creation; the socket waits for the pairing request's connection path.
+      // Baileys can close the socket when the pairing IQ is sent immediately
+      // after socket construction. Allow its WebSocket startup to settle first.
+      if (this.pairingCodeRequestDelayMs > 0) {
+        await new Promise((resolve) => setTimeout(resolve, this.pairingCodeRequestDelayMs));
+      }
+      if (this.#connectionState === "closed") {
+        throw new Error("WhatsApp transport closed before the pairing-code request could be sent.");
+      }
+
       await this.#requestPendingPairingCode();
       return await pairingResult;
     } catch (error) {
-      request.reject(error);
+      if (request.requested) request.reject(error);
       await this.stop();
       throw error;
     } finally {
@@ -385,9 +407,23 @@ export class WhatsAppAdapter {
       await this.#emit(WHATSAPP_EVENTS.CONNECTION, { state: "open" });
     } else if (connectionUpdate?.connection === "close") {
       const statusCode = readDisconnectCode(connectionUpdate);
+      const disconnectError = connectionUpdate?.lastDisconnect?.error;
+      if (disconnectError) {
+        try {
+          this.logger?.warn?.(
+            "WhatsApp transport disconnected: " +
+            safePairingErrorSummary(disconnectError, this.#pairingRequest?.phoneNumber || "")
+          );
+        } catch {
+          // Diagnostics must never interrupt connection cleanup.
+        }
+      }
       this.#hasConnectionUpdate = true;
       this.#connectionState = "closed";
-      if (this.#pairingRequest) {
+      // If the socket closes during the startup delay, let pair() observe
+      // the closed state and reject after its wait. Reject immediately only
+      // once the pairing-code request is actually in flight.
+      if (this.#pairingRequest?.requested) {
         this.#pairingRequest.reject(new Error("WhatsApp transport closed before a pairing code was issued."));
       }
       await this.#emit(WHATSAPP_EVENTS.CONNECTION, {
@@ -459,7 +495,9 @@ export class WhatsAppAdapter {
 
       const request = this.#pairingRequest;
       this.#pairingRequest = null;
-      request?.reject(new Error("WhatsApp pairing was cancelled."));
+      if (request?.requested) {
+        request.reject(new Error("WhatsApp pairing was cancelled."));
+      }
 
       const socket = this.#socket;
       if (!socket) return;
