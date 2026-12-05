@@ -41,7 +41,7 @@ export class MushiiApplication {
 
     if (this.config.whatsappEnabled) {
       throw new Error(
-        "WhatsApp cannot start yet: the secure pairing lifecycle is not implemented and enabled."
+        "WhatsApp cannot start yet: WhatsApp adapter and secure auth storage are not implemented. The secure pairing lifecycle is not implemented and enabled."
       );
     }
 
