@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#050906">
-  <meta name="description" content="Owner-controlled MUSHII WhatsApp pairing portal. Pair from the browser while authentication remains encrypted on the private backend.">
+  <meta name="description" content="Owner-controlled MUSHII WhatsApp pairing portal. Pair in the browser while Termux on the same Android phone keeps the WhatsApp connection and encrypted authentication data.">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; img-src 'self' data:; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'">
   <title>MUSHII — Secure Session Portal</title>
   <link rel="icon" type="image/svg+xml" href="./assets/mushii-logo.svg">
@@ -27,7 +27,7 @@
     <section class="intro">
       <p class="eyebrow">PRIVATE. CONTROLLED. YOURS.</p>
       <h1>Connect your<br><span>WhatsApp</span> to MUSHII.</h1>
-      <p class="lead">Pair your WhatsApp from this browser portal. The private cloud backend owns the WhatsApp connection and stores encrypted authentication data on its private persistent volume — never in this public website.</p>
+      <p class="lead">Pair your WhatsApp from this browser portal. Termux on this same Android phone owns the WhatsApp connection and stores encrypted authentication data in private app storage. Open this page on the phone running Termux.</p>
       <div class="status-card" id="connection-status" role="status" aria-live="polite">
         <span class="status-icon"><span></span></span>
         <span><strong id="connection-title">Checking private backend</strong><small id="connection-detail">The portal is checking whether its secure pairing service is available.</small></span>
@@ -35,7 +35,7 @@
       <div class="trust-row">
         <span><b>01</b> Owner-controlled</span>
         <span><b>02</b> Temporary pairing code</span>
-        <span><b>03</b> Encrypted cloud vault</span>
+        <span><b>03</b> Encrypted private storage</span>
       </div>
     </section>
 
@@ -53,7 +53,7 @@
         <div class="input-wrap token-wrap">
           <input id="owner-token" name="ownerToken" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Enter your private owner token" required>
         </div>
-        <p class="hint" id="owner-help">The token is sent only to your private HTTPS backend and stays in this page's memory. It is never saved in browser storage.</p>
+        <p class="hint" id="owner-help">The token is sent only to the local Termux API on this Android phone and stays in this page's memory. It is never saved in browser storage.</p>
         <button class="primary-button" id="login-button" type="submit">
           <span>Unlock owner portal</span><b aria-hidden="true">↗</b>
         </button>
@@ -63,7 +63,7 @@
 
       <div class="notice" id="portal-message" role="status" aria-live="polite">
         <span class="notice-mark">i</span>
-        <p><strong>Owner authentication required</strong><br>Unlock the portal with the private token configured on your cloud backend.</p>
+        <p><strong>Owner authentication required</strong><br>Unlock the portal with the private token configured in Termux's private .env file.</p>
       </div>
 
       <div class="divider"><span>WHATSAPP PAIRING</span></div>
@@ -99,14 +99,14 @@
       <div class="steps">
         <div class="step"><span>1</span><p><strong>Verify owner access</strong><small>Only your private token can request pairing.</small></p></div>
         <div class="step"><span>2</span><p><strong>Enter the temporary code</strong><small>The code appears here and is never published to GitHub.</small></p></div>
-        <div class="step"><span>3</span><p><strong>Save auth privately</strong><small>The backend encrypts credentials and Signal keys on its persistent volume.</small></p></div>
+        <div class="step"><span>3</span><p><strong>Save auth privately</strong><small>Termux encrypts credentials and Signal keys in its private app storage.</small></p></div>
       </div>
     </section>
   </main>
 
   <section class="security-band">
     <div class="security-title"><span class="shield">✓</span><div><strong>Your session is a secret</strong><small>Never publish it, paste it into issues, or share it with strangers.</small></div></div>
-    <div class="security-points"><span>HTTPS API</span><span>Owner authentication required</span><span>No auth data in browser storage</span></div>
+    <div class="security-points"><span>Local loopback API</span><span>Owner authentication required</span><span>No auth data in browser storage</span></div>
   </section>
 
   <footer>
